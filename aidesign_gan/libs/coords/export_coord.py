@@ -1,21 +1,16 @@
 """Exportation coordinator."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import math
 import shutil
-import torch
 from os import path as ospath
 
+import torch
 from torchvision import utils as tv_utils
 
-from aidesign_gan.libs import configs
-from aidesign_gan.libs import contexts
-from aidesign_gan.libs import defaults
-from aidesign_gan.libs import results
+from aidesign_gan.libs import configs, contexts, defaults, results
 from aidesign_gan.libs.coords import coord
 
 _copy = shutil.copy
@@ -38,7 +33,7 @@ class ExportCoord(_Coord):
     """Exportation coordinator."""
 
     def __init__(self, model_path, export_path, logs, debug_level=0):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             model_path: the model path
@@ -190,7 +185,9 @@ class ExportCoord(_Coord):
         c = self._context
 
         c.gen_images.to_save = _make_grid(
-            c.gen_images.to_save, nrow=_ceil(c.gen_previews.image_count ** 0.5), padding=c.gen_previews.padding
+            c.gen_images.to_save,
+            nrow=_ceil(c.gen_previews.image_count**0.5),
+            padding=c.gen_previews.padding,
         )
 
         r.logln("Converted images to preview grids")
@@ -219,10 +216,7 @@ class ExportCoord(_Coord):
         r = self._results
         c = self._context
 
-        info = str(
-            "Started exportation\n"
-            "-"
-        )
+        info = str("Started exportation\n-")
 
         r.logln(info)
 
@@ -248,10 +242,7 @@ class ExportCoord(_Coord):
         self._convert_images_to_previews()
         self._save_gen_previews()
 
-        info = str(
-            "-\n"
-            "Completed exportation"
-        )
+        info = str("-\nCompleted exportation")
 
         r.logln(info)
         r.flushlogs()

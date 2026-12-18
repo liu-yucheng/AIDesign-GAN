@@ -1,22 +1,18 @@
-""""gan dataset ..." command executable.
+""" "gan dataset ..." command executable.
 
 Child command of "gan."
 Can be launched directly.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import copy
 import pathlib
 import sys
-
 from os import path as ospath
 
-from aidesign_gan.libs import defaults
-from aidesign_gan.libs import statuses
+from aidesign_gan.libs import defaults, statuses
 
 # Aliases
 
@@ -36,7 +32,7 @@ _TrainStatus = statuses.GANTrainStatus
 brief_usage = "gan dataset <path-to-dataset>"
 """Brief usage."""
 
-usage = fr"""
+usage = rf"""
 
 Usage: {brief_usage}
 Help: gan help
@@ -46,9 +42,9 @@ Help: gan help
 
 # Nominal info strings
 
-info = fr"""
+info = r"""
 
-Selected the dataset at: {{}}
+Selected the dataset at: {}
 Applied the selection to "gan train"
 
 """.strip()
@@ -57,7 +53,7 @@ Applied the selection to "gan train"
 # End of nominal info strings
 # Error info strings
 
-too_few_args_info = fr"""
+too_few_args_info = rf"""
 
 "{brief_usage}" gets too few arguments
 Expects 1 arguments; Gets {{}} arguments
@@ -66,7 +62,7 @@ Expects 1 arguments; Gets {{}} arguments
 """.strip()
 """Info to display when getting too few arguments."""
 
-too_many_args_info = fr"""
+too_many_args_info = rf"""
 
 "{brief_usage}" gets too many arguments
 Expects 1 arguments; Gets {{}} arguments
@@ -75,7 +71,7 @@ Expects 1 arguments; Gets {{}} arguments
 """.strip()
 """Info to display when getting too many arguments."""
 
-dataset_does_not_exist_info = fr"""
+dataset_does_not_exist_info = rf"""
 
 "{brief_usage}" cannot find the dataset
 Please check if the dataset is present at: {{}}
@@ -84,7 +80,7 @@ Please check if the dataset is present at: {{}}
 """.strip()
 """Info to display when the selected dataset does not exist."""
 
-dataset_is_not_dir_info = fr"""
+dataset_is_not_dir_info = rf"""
 
 "{brief_usage}" finds that the dataset is not a directory
 Please check if the dataset appears as a directory at: {{}}

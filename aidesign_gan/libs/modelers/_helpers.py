@@ -3,19 +3,15 @@
 Helper classes and functions.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import os
-import torch
 import typing
 from os import path as ospath
-from torch import jit
-from torch import nn
-from torch import onnx
-from torch import optim
+
+import torch
+from torch import jit, nn, onnx, optim
 from torch.nn import init as nn_init
 
 from aidesign_gan.libs import optims as libs_optims
@@ -191,7 +187,7 @@ def save_torch_script(obj, loc, input_shape, save_dev, run_dev):
 
     obj.to(save_dev)
     dummy_input = _torch_randn(*input_shape, device=save_dev)
-    script_inputs = [(dummy_input, )]
+    script_inputs = [(dummy_input,)]
     script: _ScriptModule = _jit_script(obj=obj, example_inputs=script_inputs)
     file = open(loc, "w+")
     _jit_save(script, loc)
@@ -228,14 +224,14 @@ def save_onnx(obj, loc, input_shape, save_dev, run_dev):
 
     obj.to(save_dev)
     dummy_input = _torch_randn(*input_shape, device=save_dev)
-    script_inputs = [(dummy_input, )]
+    script_inputs = [(dummy_input,)]
     script: _ScriptModule = _jit_script(obj=obj, example_inputs=script_inputs)
-    onnx_args = (dummy_input, )
+    onnx_args = (dummy_input,)
     file = open(loc, "w+")
 
-    # NOTE: 12 is the highest ONNX opset version that produces no information, warning, or error at compile time.
-    # NOTE: The above situations might change when we receive future PyTorch patches and updates.
-    _onnx_export(model=script, args=onnx_args, f=loc, opset_version=12)
+    # NOTE: The legacy exporter accepts a TorchScript module directly.
+    # NOTE: Opset version 18 matches the current ONNX exporter default.
+    _onnx_export(model=script, args=onnx_args, f=loc, dynamo=False, opset_version=18)
 
     file.close()
     obj.to(run_dev)
@@ -426,15 +422,13 @@ def find_params_init_func(config=None):
         """
         model: _Union[_Module, _Conv, _BatchNorm] = model
 
-        class_name = str(model.__class__.__name__)
-
-        if class_name.find("Conv") != -1:
+        if isinstance(model, _Conv):
             _normal_inplace(model.weight.data, cw_mean, cw_std)
 
             if model.bias is not None:
                 _normal_inplace(model.bias.data, cb_mean, cb_std)
             # end if
-        elif class_name.find("BatchNorm") != -1:
+        elif isinstance(model, _BatchNorm):
             _normal_inplace(model.weight.data, bnw_mean, bnw_std)
             _normal_inplace(model.bias.data, bnb_mean, bnb_std)
         else:
@@ -446,6 +440,7 @@ def find_params_init_func(config=None):
                 _normal_inplace(model.bias.data, ob_mean, ob_std)
             # end if
         # end if
+
     # end def
 
     return result_func
@@ -518,9 +513,7 @@ def find_params_noising_func(config=None):
         """
         model: _Union[_Module, _Conv, _BatchNorm] = model
 
-        class_name = str(model.__class__.__name__)
-
-        if class_name.find("Conv") != -1:
+        if isinstance(model, _Conv):
             dws = _torch_zeros_like(model.weight.data)
             _normal_inplace(dws, cdw_mean, cdw_std)
             model.weight.data.add_(dws)
@@ -530,7 +523,7 @@ def find_params_noising_func(config=None):
                 _normal_inplace(dbs, cdb_mean, cdb_std)
                 model.bias.data.add_(dbs)
             # end if
-        elif class_name.find("BatchNorm") != -1:
+        elif isinstance(model, _BatchNorm):
             dws = _torch_zeros_like(model.weight.data)
             _normal_inplace(dws, bndw_mean, bndw_std)
             model.weight.data.add_(dws)
@@ -551,6 +544,7 @@ def find_params_noising_func(config=None):
                 model.bias.data.add_(dbs)
             # end if
         # end if
+
     # end def
 
     return result_func
@@ -627,9 +621,12 @@ def find_fairness_factors(config=None):
     # end if
 
     results = (
-        dx_fac, dgz_fac,
-        clust_dx_fac, clust_dgz_fac,
-        clust_dx_oa_slope, clust_dgz_oa_slope
+        dx_fac,
+        dgz_fac,
+        clust_dx_fac,
+        clust_dgz_fac,
+        clust_dx_oa_slope,
+        clust_dgz_oa_slope,
     )
     return results
 

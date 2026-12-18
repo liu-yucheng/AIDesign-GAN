@@ -7,17 +7,13 @@ New terms and tweakables added by liu-yucheng.
 NOTE: The [*] reference list is in AIDesign-GAN's main README.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import numpy
 import torch
 
-from aidesign_gan.libs import contexts
-from aidesign_gan.libs import results
-from aidesign_gan.libs import utils
+from aidesign_gan.libs import contexts, results, utils
 from aidesign_gan.libs.algos import algo
 
 # Aliases
@@ -45,7 +41,7 @@ class FairPredAltSGDAlgo(_Algo):
     """
 
     def __init__(self):
-        """Inits self."""
+        """Initialize the instance."""
         super().__init__()
 
     def _train_and_step_d(self, real_data, fake_noises, context=None, results=None):
@@ -87,6 +83,7 @@ class FairPredAltSGDAlgo(_Algo):
         return train_results
 
     def _train_d_and_g(self, context=None, results=None):
+        """Train the d and g."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
@@ -125,8 +122,7 @@ class FairPredAltSGDAlgo(_Algo):
             dx2, dgz2, lgr, lgf, lgcr, lgcf, lg = g_results
 
             # Detect training collapse
-            batch_collapsed = ld >= c.collapses.max_loss or \
-                lg >= c.collapses.max_loss
+            batch_collapsed = ld >= c.collapses.max_loss or lg >= c.collapses.max_loss
 
             if batch_collapsed:
                 c.collapses.batch_count += 1
@@ -169,6 +165,7 @@ class FairPredAltSGDAlgo(_Algo):
         r.log_epoch_loss("tg")
 
     def _valid_d_and_g(self, context=None, results=None):
+        """Valid the d and g."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
@@ -225,6 +222,7 @@ class FairPredAltSGDAlgo(_Algo):
         r.log_epoch_loss("vg")
 
     def _save_best_d_and_g(self, context=None, results=None):
+        """Save the best d and g."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
@@ -242,7 +240,10 @@ class FairPredAltSGDAlgo(_Algo):
         epoch_collapsed = False
 
         if len(c.collapses.epochs) > 0:
-            epoch_collapsed = (c.loops.iter_.index, c.loops.epoch.index) == c.collapses.epochs[-1]
+            epoch_collapsed = (
+                c.loops.iter_.index,
+                c.loops.epoch.index,
+            ) == c.collapses.epochs[-1]
 
         if epoch_collapsed:
             c.mods.d.load()
@@ -257,6 +258,7 @@ class FairPredAltSGDAlgo(_Algo):
         # end if
 
     def _run_norm_epoch(self, context=None, results=None):
+        """Run the normalize epoch."""
         _ = context
         r: _TrainResults = self.find_results(results)
 
@@ -273,6 +275,7 @@ class FairPredAltSGDAlgo(_Algo):
         r.flushlogs()
 
     def _run_iter(self, context=None, results=None):
+        """Run the iter."""
         c: _TrainContext = self.find_context(context)
         _ = results
 
@@ -304,10 +307,7 @@ class FairPredAltSGDAlgo(_Algo):
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
-        info = str(
-            "Started fair predictive alternating SGD algorithm\n"
-            "-"
-        )
+        info = str("Started fair predictive alternating SGD algorithm\n-")
 
         r.logln(info)
         r.log_pred_factor()
@@ -334,9 +334,6 @@ class FairPredAltSGDAlgo(_Algo):
             c.loops.iter_.index += 1
         # end while
 
-        info = str(
-            "-\n"
-            "Completed fair predictive alternating SGD algorithm"
-        )
+        info = str("-\nCompleted fair predictive alternating SGD algorithm")
 
         r.logln(info)

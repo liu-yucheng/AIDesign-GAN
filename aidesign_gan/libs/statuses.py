@@ -1,14 +1,11 @@
 """Statuses."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 from os import path as ospath
 
-from aidesign_gan.libs import defaults
-from aidesign_gan.libs import utils
+from aidesign_gan.libs import defaults, utils
 
 _join = ospath.join
 _load_json = utils.load_json
@@ -103,6 +100,7 @@ class Status:
 
     @classmethod
     def _verify_str_nonable(cls, from_dict, key):
+        """Verify the string nonable."""
         val = from_dict[key]
 
         if val is not None:
@@ -121,6 +119,7 @@ class GANTrainStatus(Status):
 
     @classmethod
     def verify(cls, from_dict):
+        """Verify the operation."""
         from_dict = super().verify(from_dict)
 
         cls._verify_str_nonable(from_dict, "dataset_path")
@@ -140,6 +139,7 @@ class GANGenerateStatus(Status):
 
     @classmethod
     def verify(cls, from_dict):
+        """Verify the operation."""
         from_dict = super().verify(from_dict)
 
         cls._verify_str_nonable(from_dict, "model_path")
@@ -158,6 +158,7 @@ class GANExportStatus(Status):
 
     @classmethod
     def verify(cls, from_dict):
+        """Verify the operation."""
         from_dict = super().verify(from_dict)
 
         cls._verify_str_nonable(from_dict, "model_path")

@@ -1,19 +1,17 @@
 """Training results."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import datetime
 import math
+import os
+from os import path as ospath
+
 import matplotlib
 import numpy
-import os
 import torch
-from matplotlib import lines
-from matplotlib import pyplot
-from os import path as ospath
+from matplotlib import lines, pyplot
 from torchvision import utils as tv_utils
 
 from aidesign_gan.libs import contexts
@@ -50,7 +48,7 @@ class TrainResults(_Results):
     """Training results."""
 
     def __init__(self, path, logs, debug_level=0):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             path: the root path of the results
@@ -114,8 +112,10 @@ class TrainResults(_Results):
         ).format(
             c.mods.d.size,
             c.mods.d.training_size,
-            d_lr, d_beta1, d_beta2,
-            str(c.mods.d.model)
+            d_lr,
+            d_beta1,
+            d_beta2,
+            str(c.mods.d.model),
         )
 
         self.logln(d_info, debug_level)
@@ -135,8 +135,10 @@ class TrainResults(_Results):
         ).format(
             c.mods.g.size,
             c.mods.g.training_size,
-            g_lr, g_beta1, g_beta2,
-            str(c.mods.g.model)
+            g_lr,
+            g_beta1,
+            g_beta2,
+            str(c.mods.g.model),
         )
 
         self.logln(g_info, debug_level)
@@ -231,12 +233,18 @@ class TrainResults(_Results):
             "--\n"
             "-"
         ).format(
-            d_dx_fac, d_dgz_fac,
-            d_clust_dx_fac, d_clust_dgz_fac,
-            d_clust_dx_oa_slope, d_clust_dgz_oa_slope,
-            g_dx_fac, g_dgz_fac,
-            g_clust_dx_fac, g_clust_dgz_fac,
-            g_clust_dx_oa_slope, g_clust_dgz_oa_slope
+            d_dx_fac,
+            d_dgz_fac,
+            d_clust_dx_fac,
+            d_clust_dgz_fac,
+            d_clust_dx_oa_slope,
+            d_clust_dgz_oa_slope,
+            g_dx_fac,
+            g_dgz_fac,
+            g_clust_dx_fac,
+            g_clust_dgz_fac,
+            g_clust_dx_oa_slope,
+            g_clust_dgz_oa_slope,
         )
 
         self.logln(info, debug_level)
@@ -266,11 +274,7 @@ class TrainResults(_Results):
         """
         c: _TrainContext = self.find_context(context)
 
-        info = "- {} iter {} / {}".format(
-            prefix,
-            c.loops.iter_.index + 1,
-            c.loops.iter_.count
-        )
+        info = "- {} iter {} / {}".format(prefix, c.loops.iter_.index + 1, c.loops.iter_.count)
 
         self.logln(info, debug_level)
 
@@ -287,8 +291,12 @@ class TrainResults(_Results):
 
         info = "-- {} epoch {}.{}{} / {}.{}{}".format(
             prefix,
-            c.loops.iter_.index + 1, epoch_type, c.loops.epoch.index + 1,
-            c.loops.iter_.count, epoch_type, c.loops.epoch.count
+            c.loops.iter_.index + 1,
+            epoch_type,
+            c.loops.epoch.index + 1,
+            c.loops.iter_.count,
+            epoch_type,
+            c.loops.epoch.count,
         )
 
         self.logln(info, debug_level)
@@ -302,9 +310,11 @@ class TrainResults(_Results):
         """
         c: _TrainContext = self.find_context(context)
 
-        result = c.loops.train.index == 0 or \
-            (c.loops.train.index + 1) % 30 == 0 or \
-            c.loops.train.index == c.data.train.batch_count - 1
+        result = (
+            c.loops.train.index == 0
+            or (c.loops.train.index + 1) % 30 == 0
+            or c.loops.train.index == c.data.train.batch_count - 1
+        )
 
         return result
 
@@ -317,9 +327,11 @@ class TrainResults(_Results):
         """
         c: _TrainContext = self.find_context(context)
 
-        result = c.loops.valid.index == 0 or \
-            (c.loops.valid.index + 1) % 15 == 0 or \
-            c.loops.valid.index == c.data.valid.batch_count - 1
+        result = (
+            c.loops.valid.index == 0
+            or (c.loops.valid.index + 1) % 15 == 0
+            or c.loops.valid.index == c.data.valid.batch_count - 1
+        )
 
         return result
 
@@ -361,11 +373,15 @@ class TrainResults(_Results):
 
         info = "--- Batch {}.{}{}.{}{} / {}.{}{}.{}{}\n".format(
             c.loops.iter_.index + 1,
-            epoch_type, c.loops.epoch.index + 1,
-            batch_type, batch_index + 1,
+            epoch_type,
+            c.loops.epoch.index + 1,
+            batch_type,
+            batch_index + 1,
             c.loops.iter_.count,
-            epoch_type, c.loops.epoch.count,
-            batch_type, batch_count
+            epoch_type,
+            c.loops.epoch.count,
+            batch_type,
+            batch_count,
         )
 
         if "d" in epoch_type:
@@ -429,10 +445,12 @@ class TrainResults(_Results):
         info = "--- Batch {}.{}.{}{} / {}.{}.{}{}\n".format(
             c.loops.iter_.index + 1,
             c.loops.epoch.index + 1,
-            batch_type, batch_index + 1,
+            batch_type,
+            batch_index + 1,
             c.loops.iter_.count,
             c.loops.epoch.count,
-            batch_type, batch_count
+            batch_type,
+            batch_count,
         )
 
         if "t" in batch_type:
@@ -499,10 +517,12 @@ class TrainResults(_Results):
         info = "--- Batch {}.{}.{}{} / {}.{}.{}{}\n".format(
             c.loops.iter_.index + 1,
             c.loops.epoch.index + 1,
-            batch_type, batch_index + 1,
+            batch_type,
+            batch_index + 1,
             c.loops.iter_.count,
             c.loops.epoch.count,
-            batch_type, batch_count
+            batch_type,
+            batch_count,
         )
 
         info += str(
@@ -513,10 +533,13 @@ class TrainResults(_Results):
             "L(D,Cluster,X): {}  L(D,Cluster,G(Z)): {}\n"
             "L(D): {}\n"
         ).format(
-            f"{c.latest.dx:.6f}", f"{c.latest.dgz:.6f}",
-            f"{c.latest.ldr:.6f}", f"{c.latest.ldf:.6f}",
-            f"{c.latest.ldcr:.6f}", f"{c.latest.ldcf:.6f}",
-            f"{c.latest.ld:.6f}"
+            f"{c.latest.dx:.6f}",
+            f"{c.latest.dgz:.6f}",
+            f"{c.latest.ldr:.6f}",
+            f"{c.latest.ldf:.6f}",
+            f"{c.latest.ldcr:.6f}",
+            f"{c.latest.ldcf:.6f}",
+            f"{c.latest.ld:.6f}",
         )
 
         info += str(
@@ -528,10 +551,13 @@ class TrainResults(_Results):
             "L(G): {}\n"
             "----\n"
         ).format(
-            f"{c.latest.dx2:.6f}", f"{c.latest.dgz2:.6f}",
-            f"{c.latest.lgr:.6f}", f"{c.latest.lgf:.6f}",
-            f"{c.latest.lgcr:.6f}", f"{c.latest.lgcf:.6f}",
-            f"{c.latest.lg:.6f}"
+            f"{c.latest.dx2:.6f}",
+            f"{c.latest.dgz2:.6f}",
+            f"{c.latest.lgr:.6f}",
+            f"{c.latest.lgf:.6f}",
+            f"{c.latest.lgcr:.6f}",
+            f"{c.latest.lgcf:.6f}",
+            f"{c.latest.lg:.6f}",
         )
 
         info += "---"
@@ -605,7 +631,7 @@ class TrainResults(_Results):
         info += f"  Current loss: {curr_loss:.6f}"
 
         if prev_best is None:
-            info += f"  Previous best loss: None"
+            info += "  Previous best loss: None"
         else:
             info += f"  Previous best loss: {prev_best:.6f}"
         # end if
@@ -667,8 +693,10 @@ class TrainResults(_Results):
 
         info = "-- {} retrial {} / {}  Delayed {} / {} (seconds)".format(
             prefix,
-            c.loops.retrial.index + 1, c.loops.retrial.max_count,
-            delayed, c.loops.retrial.delay
+            c.loops.retrial.index + 1,
+            c.loops.retrial.max_count,
+            delayed,
+            c.loops.retrial.delay,
         )
 
         self.logln(info)
@@ -688,10 +716,14 @@ class TrainResults(_Results):
         _ = indices
 
         data = data.cpu()
-        data = data[:c.data.batch_size]
+        data = data[: c.data.batch_size]
 
         grid = _make_grid(
-            data, nrow=_ceil(c.data.batch_size ** 0.5), padding=2, normalize=True, value_range=(-0.75, 0.75)
+            data,
+            nrow=_ceil(c.data.batch_size**0.5),
+            padding=2,
+            normalize=True,
+            value_range=(-0.75, 0.75),
         )
 
         grid = grid.cpu()
@@ -727,10 +759,14 @@ class TrainResults(_Results):
         _ = indices
 
         data = data.cpu()
-        data = data[:c.data.batch_size]
+        data = data[: c.data.batch_size]
 
         grid = _make_grid(
-            data, nrow=_ceil(c.data.batch_size ** 0.5), padding=2, normalize=True, value_range=(-0.75, 0.75)
+            data,
+            nrow=_ceil(c.data.batch_size**0.5),
+            padding=2,
+            normalize=True,
+            value_range=(-0.75, 0.75),
         )
 
         grid = grid.cpu()
@@ -762,7 +798,11 @@ class TrainResults(_Results):
         data = c.mods.g.test(c.noises.ref_batch)
 
         grid = _make_grid(
-            data, nrow=_ceil(c.data.batch_size ** 0.5), padding=2, normalize=True, value_range=(-0.75, 0.75)
+            data,
+            nrow=_ceil(c.data.batch_size**0.5),
+            padding=2,
+            normalize=True,
+            value_range=(-0.75, 0.75),
         )
 
         grid = grid.cpu()
@@ -770,15 +810,17 @@ class TrainResults(_Results):
 
         now = _now()
 
-        timestamp = f"Time-{now.year:04}{now.month:02}{now.day:02}-{now.hour:02}{now.minute:02}{now.second:02}-"\
+        timestamp = (
+            f"Time-{now.year:04}{now.month:02}{now.day:02}-{now.hour:02}{now.minute:02}{now.second:02}-"
             f"{now.microsecond:06}"
+        )
 
         file_name = f"Before-Training-{timestamp}.jpg"
 
         loc = _join(self._gen_images_path, file_name)
         fig = _plt_figure(figsize=(8, 8))
         _plt_axis("off")
-        _plt_title(f"Generated Images Before Any Training")
+        _plt_title("Generated Images Before Any Training")
         _plt_imshow(grid)
         needs_log = self.find_needs_log(debug_level)
 
@@ -801,7 +843,11 @@ class TrainResults(_Results):
         data = c.mods.g.test(c.noises.ref_batch)
 
         grid = _make_grid(
-            data, nrow=_ceil(c.data.batch_size ** 0.5), padding=2, normalize=True, value_range=(-0.75, 0.75)
+            data,
+            nrow=_ceil(c.data.batch_size**0.5),
+            padding=2,
+            normalize=True,
+            value_range=(-0.75, 0.75),
         )
 
         grid = grid.cpu()
@@ -809,8 +855,10 @@ class TrainResults(_Results):
 
         now = _now()
 
-        timestamp = f"Time-{now.year:04}{now.month:02}{now.day:02}-{now.hour:02}{now.minute:02}{now.second:02}-"\
+        timestamp = (
+            f"Time-{now.year:04}{now.month:02}{now.day:02}-{now.hour:02}{now.minute:02}{now.second:02}-"
             f"{now.microsecond:06}"
+        )
 
         disp_iter = c.loops.iter_.index + 1
         disp_epoch = c.loops.epoch.index + 1
@@ -841,7 +889,11 @@ class TrainResults(_Results):
         data = c.mods.g.test(c.noises.ref_batch)
 
         grid = _make_grid(
-            data, nrow=_ceil(c.data.batch_size ** 0.5), padding=2, normalize=True, value_range=(-0.75, 0.75)
+            data,
+            nrow=_ceil(c.data.batch_size**0.5),
+            padding=2,
+            normalize=True,
+            value_range=(-0.75, 0.75),
         )
 
         grid = grid.cpu()
@@ -849,8 +901,10 @@ class TrainResults(_Results):
 
         now = _now()
 
-        timestamp = f"Time-{now.year:04}{now.month:02}{now.day:02}-{now.hour:02}{now.minute:02}{now.second:02}-"\
+        timestamp = (
+            f"Time-{now.year:04}{now.month:02}{now.day:02}-{now.hour:02}{now.minute:02}{now.second:02}-"
             f"{now.microsecond:06}"
+        )
 
         disp_iter = c.loops.iter_.index + 1
         disp_epoch = c.loops.epoch.index + 1
@@ -915,7 +969,13 @@ class TrainResults(_Results):
         labels.append("Rollback")
         handles.append(_Line2D([0], [0], alpha=0.6, color="orange"))
         labels.append("Training Collapse")
-        _plt_legend(handles=handles, labels=labels, bbox_to_anchor=(1.125, 0.5), loc="center", fontsize="small")
+        _plt_legend(
+            handles=handles,
+            labels=labels,
+            bbox_to_anchor=(1.125, 0.5),
+            loc="center",
+            fontsize="small",
+        )
 
         needs_log = self.find_needs_log(debug_level)
 
@@ -972,7 +1032,13 @@ class TrainResults(_Results):
         labels.append("Rollback")
         handles.append(_Line2D([0], [0], alpha=0.6, color="orange"))
         labels.append("Training Collapse")
-        _plt_legend(handles=handles, labels=labels, bbox_to_anchor=(1.125, 0.5), loc="center", fontsize="small")
+        _plt_legend(
+            handles=handles,
+            labels=labels,
+            bbox_to_anchor=(1.125, 0.5),
+            loc="center",
+            fontsize="small",
+        )
 
         needs_log = self.find_needs_log(debug_level)
 
@@ -995,25 +1061,37 @@ class TrainResults(_Results):
         tbatch = next(iter(c.data.train.loader))
         tdata, _ = tbatch
         tdata = tdata.cpu()
-        tdata = tdata[:c.data.batch_size]
+        tdata = tdata[: c.data.batch_size]
 
         vbatch = next(iter(c.data.valid.loader))
         vdata, _ = vbatch
         vdata = vdata.cpu()
-        vdata = vdata[:c.data.batch_size]
+        vdata = vdata[: c.data.batch_size]
 
         gdata = c.mods.g.test(c.noises.ref_batch)
 
         tgrid = _make_grid(
-            tdata, nrow=_ceil(c.data.batch_size ** 0.5), padding=2, normalize=True, value_range=(-0.75, 0.75)
+            tdata,
+            nrow=_ceil(c.data.batch_size**0.5),
+            padding=2,
+            normalize=True,
+            value_range=(-0.75, 0.75),
         )
 
         vgrid = _make_grid(
-            vdata, nrow=_ceil(c.data.batch_size ** 0.5), padding=2, normalize=True, value_range=(-0.75, 0.75)
+            vdata,
+            nrow=_ceil(c.data.batch_size**0.5),
+            padding=2,
+            normalize=True,
+            value_range=(-0.75, 0.75),
         )
 
         ggrid = _make_grid(
-            gdata, nrow=_ceil(c.data.batch_size ** 0.5), padding=2, normalize=True, value_range=(-0.75, 0.75)
+            gdata,
+            nrow=_ceil(c.data.batch_size**0.5),
+            padding=2,
+            normalize=True,
+            value_range=(-0.75, 0.75),
         )
 
         tgrid = tgrid.cpu()

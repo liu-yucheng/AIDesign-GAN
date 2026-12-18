@@ -1,8 +1,6 @@
 <!---
-Copyright 2022 Yucheng Liu. GNU GPL3 license.
-GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-First added by username: liu-yucheng
-Last updated by username: liu-yucheng
+Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 --->
 
 # AIDesign-GAN Model Folder
@@ -31,11 +29,15 @@ Configuration item descriptions are listed below.
 
 - `training`. Training coordinator configuration. Type `dict`.
   - `mode`. Training mode. Type `str`. Values `"new", "resume"`.
-  - `algorithm`. Training algorithm. Type `str`. Values `"alt_sgd_algo", "pred_alt_sgd_algo", "fair_pred_alt_sgd_algo"`.
+  - `algorithm`. Training algorithm. Type `str`. Values `"alt_sgd_algo", "pred_alt_sgd_algo",
+    "fair_pred_alt_sgd_algo"`.
   - `manual_seed`. Manual random seed. Type `typing.Union[None, int]`.
   - `gpu_count`. Type `int`. Range [0, ).
-  - `iter_count`. Iteration count. Each iteration contains multiple epochs. Type `int`. Range [0, ). Compatibility alias `iteration_count`. Precedence `iter_count` > `iteration_count`.
-  - `epochs_per_iter`. Epochs per iteration. Each epoch contains one complete pass of the training and validation datasets to use. Type `int`. Range [0, ). Compatibility alias `epochs_per_iteration`. Precedence `epochs_per_iter` > `epochs_per_iteration`.
+  - `iter_count`. Iteration count. Each iteration contains multiple epochs. Type `int`. Range [0, ). Compatibility
+    alias `iteration_count`. Precedence `iter_count` > `iteration_count`.
+  - `epochs_per_iter`. Epochs per iteration. Each epoch contains one complete pass of the training and validation
+    datasets to use. Type `int`. Range [0, ). Compatibility alias `epochs_per_iteration`. Precedence `epochs_per_iter`
+    > `epochs_per_iteration`.
   - `max_rollbacks`. Maximum rollbacks. Type `int`. Range [0, ).
   - `max_early_stops`. Maximum early stops. Type `int`. Range [0, ).
   - `datasets`. Datasets configuration. Type `dict`.
@@ -54,8 +56,10 @@ Configuration item descriptions are listed below.
     - `before_each_epoch`. Whether to inject noises into the model parameters before each epoch. Type `bool`.
     - `save_noised_images`. Whether to save the generated images after model noising. Type `bool`.
   - `epoch_collapses`. Epoch training collapse detection configurations. Type `dict`.
-    - `max_loss`: Maximum loss allowed for a training batch to be marked as not collapsed. If the loss exceeds `max_loss`, the training batch will be marked as collapsed. Type `float`. Range [0, 100].
-    - `percents_of_batches`. Maximum percentage of collapsed training batches allowed to mark an epoch as not collapsed. Type `float`. Range [0, 100].
+    - `max_loss`: Maximum loss allowed for a training batch to be marked as not collapsed. If the loss exceeds
+      `max_loss`, the training batch will be marked as collapsed. Type `float`. Range [0, 100].
+    - `percents_of_batches`. Maximum percentage of collapsed training batches allowed to mark an epoch as not
+      collapsed. Type `float`. Range [0, 100].
   - `retrirals`. Epoch training exception retrials configurations. Type `dict`.
     - `max_count`. Maximum retrial count. Type `int`. Range [0, ].
     - `delay_seconds`. Delay in seconds, before starting a retrial. Type `float`. Range [0, ].
@@ -80,13 +84,18 @@ Configuration item descriptions are listed below.
 
 Discriminator structure.
 
-Python code fragment. Uses information from the loaded modeler configuration at `self.config` to setup the targeted model structure at `self.model`.
+The default structure uses the residual resize-convolution neural network design.
+It imports `ResidualConvolution`, `ResidualLinear`, and `StaticReshape` from `aidesign_gan.libs.modelers.residual`.
+
+Python code fragment. Uses information from the loaded modeler configuration at `self.config` to setup the targeted
+model structure at `self.model`.
 
 `self.config`. Loaded modeler configuration. Type `dict`.
 
 `self.model`. Targeted model structure to setup. type `torch.nn.Module`.
 
-**Warning:** Code in this file can possibly make `gan train` execute malicious code from this file itself and somewhere else. Please be careful.
+**Warning:** Code in this file can possibly make `gan train` execute malicious code from this file itself and somewhere
+else. Please be careful.
 
 ## `format_config.json`
 
@@ -105,13 +114,18 @@ Configuration item descriptions are listed below.
 
 Generator structure.
 
-Python code fragment. Uses information from the loaded modeler configuration at `self.config` to setup the targeted model structure at `self.model`.
+The default structure uses the residual resize-convolution neural network design.
+It imports `ResidualConvolution`, `ResidualLinear`, and `StaticReshape` from `aidesign_gan.libs.modelers.residual`.
+
+Python code fragment. Uses information from the loaded modeler configuration at `self.config` to setup the targeted
+model structure at `self.model`.
 
 `self.config`. Loaded modeler configuration. Type `dict`.
 
 `self.model`. Targeted model structure to setup. type `torch.nn.Module`.
 
-**Warning:** Code in this file can possibly make `gan train`, `gan generate`, and `gan export ...` execute malicious code from this file itself and somewhere else. Please be careful.
+**Warning:** Code in this file can possibly make `gan train`, `gan generate`, and `gan export ...` execute malicious
+code from this file itself and somewhere else. Please be careful.
 
 ## `modelers_config.json`
 
@@ -126,13 +140,15 @@ Configuration item descriptions are listed below.
   - `image_channel_count`. Input image channel count. Type `int`. Range [1, ).
   - `label_resolution`. Output label resolution in pixels. Type `int`. Range [1, ).
   - `label_channel_count`. Output label channel count. Type `int`. Range [1, ).
-  - `feature_map_count`. Layer 0 (first layer) output feature map count. Type `int`. Range [1, ). Compatibility alias `feature_map_size`. Precedence `feature_map_count` > `feature_map_size`.
+  - `feature_map_count`. Layer 0 (first layer) output feature map count. Type `int`. Range [1, ). Compatibility alias
+    `feature_map_size`. Precedence `feature_map_count` > `feature_map_size`.
 - `generator`. Generator modeler only configurations. Type `dict`.
   - `noise_resolution`. Input noise resolution in pixels. Type `int`. Range [1, ).
   - `noise_channel_count`. Input noise channel count. Type `int`. Range [1, ).
   - `image_resolution`. Output image resolution in pixels. Type `int`. Range [1, ).
   - `image_channel_count`. Output image channel count. Type `int`. Range [1, ).
-  - `feature_map_count`. Layer -1 (last layer) input feature map count. Type `int`. Range [1, ). Compatibility alias `feature_map_size`. Precedence `feature_map_count` > `feature_map_size`.
+  - `feature_map_count`. Layer -1 (last layer) input feature map count. Type `int`. Range [1, ). Compatibility alias
+    `feature_map_size`. Precedence `feature_map_count` > `feature_map_size`.
 - `discriminator` or `generator`. Discriminator and generator modelers common configurations. Type `dict`.
   - `struct_name`. Structure name. Type `str`.
   - `state_name`. Model state name. Type `str`.

@@ -1,45 +1,133 @@
-# Blackbox testing purpose
+# ruff: noqa: F821
+# AIDesign-GAN default discriminator structure.
+# Residual resize-convolution neural network.
+# The learnable design follows the reference ResNet design exactly.
 
-# D (Discriminator)
-# CNN (Convolutional Neural Network)
-# Resize convolution
-
-import torch
 from torch import nn
 
-self = self
-ir = self.config["image_resolution"]
-ic = self.config["image_channel_count"]
-fm = self.config["feature_map_count"]
+from aidesign_gan.libs.modelers import residual
 
-# NOTE:
-# nn.Conv2d positional params: in_channels, out_channels, kernel_size, stride, padding
-# nn.Upsample positional params: size
-# nn.LeakyReLU positional params: negative_slope, inplace
-# nn.BatchNorm2d positional params: num_features
+image_resolution = int(self.config["image_resolution"])
+image_channel_count = int(self.config["image_channel_count"])
+label_resolution = int(self.config["label_resolution"])
+label_channel_count = int(self.config["label_channel_count"])
+feature_map_count = int(self.config["feature_map_count"])
 
-_Conv2d = nn.Conv2d
-_Upsample = nn.Upsample
-_LeakyReLU = nn.LeakyReLU
-_BatchNorm2d = nn.BatchNorm2d
-_Sigmoid = nn.Sigmoid
-_compile = torch.compile
+feature_scale = feature_map_count / 64.0
+input_resize_factor = 32.0 / image_resolution
+label_feature_count = label_channel_count * label_resolution * label_resolution
+
+ResidualConvolution = residual.ResidualConvolution
+ResidualLinear = residual.ResidualLinear
+StaticReshape = residual.StaticReshape
 
 self.model = nn.Sequential(
-    # Layer group 1. input group
-    _Conv2d(ic, fm, 5, 1, 2, bias=False),
-    _Upsample(int(ir // 4), mode="bicubic", align_corners=False),
-    _LeakyReLU(0.2, True),
-    # 2.
-    _Conv2d(fm, int(3 * fm), 3, 1, 1, bias=False),
-    _Upsample(4, mode="bilinear", align_corners=False),
-    _BatchNorm2d(int(3 * fm)),
-    _LeakyReLU(0.2, True),
-    # 3. output group
-    _Conv2d(int(3 * fm), 1, 3, 1, 1, bias=False),
-    _Upsample(1, mode="bicubic", align_corners=False),
-    _Sigmoid()
+    ResidualConvolution(
+        image_channel_count,
+        3,
+        resize_factor=input_resize_factor,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(3, int(round(8 * feature_scale)), resize_factor=1.0, activation_name="leaky"),
+    ResidualConvolution(
+        int(round(8 * feature_scale)),
+        int(round(16 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(16 * feature_scale)),
+        int(round(32 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(32 * feature_scale)),
+        int(round(64 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(64 * feature_scale)),
+        int(round(80 * feature_scale)),
+        resize_factor=0.5,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        resize_factor=0.5,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(160 * feature_scale)),
+        resize_factor=0.5,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        resize_factor=1.0,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    nn.Flatten(),
+    ResidualLinear(
+        int(round(160 * feature_scale)) * 4 * 4,
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualLinear(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualLinear(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    nn.Linear(int(round(160 * feature_scale)), label_feature_count),
+    StaticReshape((label_channel_count, label_resolution, label_resolution)),
+    nn.Sigmoid(),
 )
 
 # Currently, torch.compile does not support Windows because OpenAI's triton does not support Windows.
-# self.model = _compile(self.model)
+# self.model = torch.compile(self.model)

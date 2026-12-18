@@ -1,22 +1,18 @@
-""""gan model ..." command executable.
+""" "gan model ..." command executable.
 
 Child command of "gan."
 Can be launched directly.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import copy
 import pathlib
 import sys
-
 from os import path as ospath
 
-from aidesign_gan.libs import defaults
-from aidesign_gan.libs import statuses
+from aidesign_gan.libs import defaults, statuses
 
 # Aliases
 
@@ -38,7 +34,7 @@ _TrainStatus = statuses.GANTrainStatus
 brief_usage = "gan model <path-to-model>"
 """Brief usage."""
 
-usage = fr"""
+usage = rf"""
 
 Usage: {brief_usage}
 Help: gan help
@@ -47,9 +43,9 @@ Help: gan help
 """Usage."""
 
 # Nominal info
-info = fr"""
+info = r"""
 
-Selected the model at: {{}}
+Selected the model at: {}
 Applied the selection to the following commands:
     "gan train", "gan generate", "gan export ..."
 
@@ -59,7 +55,7 @@ Applied the selection to the following commands:
 # End of nominal info strings
 # Error info strings
 
-too_few_args_info = fr"""
+too_few_args_info = rf"""
 
 "{brief_usage}" gets too few arguments
 Expects 1 arguments; Gets {{}} arguments
@@ -68,7 +64,7 @@ Expects 1 arguments; Gets {{}} arguments
 """.strip()
 """Info to display when getting too few arguments."""
 
-too_many_args_info = fr"""
+too_many_args_info = rf"""
 
 "{brief_usage}" gets too many arguments
 Expects 1 arguments; Gets {{}} arguments
@@ -77,7 +73,7 @@ Expects 1 arguments; Gets {{}} arguments
 """.strip()
 """Info to display when getting too many arguments."""
 
-model_does_not_exist_info = fr"""
+model_does_not_exist_info = rf"""
 
 "{brief_usage}" cannot find the model
 Please check if the model is present at: {{}}
@@ -86,7 +82,7 @@ Please check if the model is present at: {{}}
 """.strip()
 """Info to display when the selected model does not exist."""
 
-model_is_not_dir_info = fr"""
+model_is_not_dir_info = rf"""
 
 "{brief_usage}" finds that the model is not a directory
 Please check if the model appears as a directory at: {{}}

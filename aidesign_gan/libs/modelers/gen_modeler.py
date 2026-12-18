@@ -6,18 +6,16 @@ Contains elements added by liu-yucheng.
 NOTE: The [*] reference list is in AIDesign-GAN's main README.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
+
+from os import path as ospath
 
 import torch
-from os import path as ospath
 from torch import nn
 
 from aidesign_gan.libs import structs
-from aidesign_gan.libs.modelers import _helpers
-from aidesign_gan.libs.modelers import modeler
+from aidesign_gan.libs.modelers import _helpers, modeler
 
 # Aliases
 
@@ -41,7 +39,7 @@ class GenModeler(_Modeler):
     """Generator modeler."""
 
     def __init__(self, model_path, config, device, gpu_count, train=True):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             model_path: a model path
@@ -68,14 +66,14 @@ class GenModeler(_Modeler):
             1,
             int(self.config["noise_channel_count"]),
             int(self.config["noise_resolution"]),
-            int(self.config["noise_resolution"])
+            int(self.config["noise_resolution"]),
         ]
 
         self.output_shape = [
             1,
             int(self.config["image_channel_count"]),
             int(self.config["image_resolution"]),
-            int(self.config["image_resolution"])
+            int(self.config["image_resolution"]),
         ]
 
         # End
@@ -275,9 +273,12 @@ class GenModeler(_Modeler):
         # end if
 
         (
-            dx_fac, dgz_fac,
-            clust_dx_fac, clust_dgz_fac,
-            clust_dx_oa_slope, clust_dgz_oa_slope
+            dx_fac,
+            dgz_fac,
+            clust_dx_fac,
+            clust_dgz_fac,
+            clust_dx_oa_slope,
+            clust_dgz_oa_slope,
         ) = fair_facs
 
         # End
@@ -327,19 +328,11 @@ class GenModeler(_Modeler):
         # End
 
         # Find the weighted sum of losses
-        lg: _Tensor = \
-            dx_fac * lgr \
-            + dgz_fac * lgf \
-            + clust_dx_fac * lgcr \
-            + clust_dgz_fac * lgcf
+        lg: _Tensor = dx_fac * lgr + dgz_fac * lgf + clust_dx_fac * lgcr + clust_dgz_fac * lgcf
 
         lg.clamp_(0, 100)
 
-        results = (
-            lgr, lgf,
-            lgcr, lgcf,
-            lg
-        )
+        results = (lgr, lgf, lgcr, lgcf, lg)
 
         return results
 
@@ -469,10 +462,13 @@ class GenModeler(_Modeler):
         lg_item = lg.item()
 
         results = (
-            dx_item2, dgz_item2,
-            lgr_item, lgf_item,
-            lgcr_item, lgcf_item,
-            lg_item
+            dx_item2,
+            dgz_item2,
+            lgr_item,
+            lgf_item,
+            lgcr_item,
+            lgcf_item,
+            lg_item,
         )
 
         return results
@@ -669,10 +665,13 @@ class GenModeler(_Modeler):
         lg_item = lg.item()
 
         results = (
-            dx_item2, dgz_item2,
-            lgr_item, lgf_item,
-            lgcr_item, lgcf_item,
-            lg_item
+            dx_item2,
+            dgz_item2,
+            lgr_item,
+            lgf_item,
+            lgcr_item,
+            lgcf_item,
+            lg_item,
         )
 
         return results

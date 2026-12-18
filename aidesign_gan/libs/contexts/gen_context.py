@@ -1,12 +1,9 @@
 """Generation context."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
-from aidesign_gan.libs import modelers
-from aidesign_gan.libs import utils
+from aidesign_gan.libs import modelers, utils
 from aidesign_gan.libs.contexts import context
 
 _Context = context.Context
@@ -46,7 +43,7 @@ class GenContext(_Context):
         """Current index."""
 
     def __init__(self):
-        """Inits self."""
+        """Initialize the instance."""
         super().__init__()
 
         self.g = None

@@ -6,18 +6,16 @@ Contains elements added by liu-yucheng.
 NOTE: The [*] reference list is in AIDesign-GAN's main README.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
+
+from os import path as ospath
 
 import torch
-from os import path as ospath
 from torch import nn
 
 from aidesign_gan.libs import structs
-from aidesign_gan.libs.modelers import _helpers
-from aidesign_gan.libs.modelers import modeler
+from aidesign_gan.libs.modelers import _helpers, modeler
 
 # Aliases
 
@@ -40,7 +38,7 @@ class DiscModeler(_Modeler):
     """Discriminator modeler."""
 
     def __init__(self, model_path, config, device, gpu_count, train=True):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             model_path: a model path
@@ -67,14 +65,14 @@ class DiscModeler(_Modeler):
             1,
             int(self.config["image_channel_count"]),
             int(self.config["image_resolution"]),
-            int(self.config["image_resolution"])
+            int(self.config["image_resolution"]),
         ]
 
         self.output_shape = [
             1,
             int(self.config["label_channel_count"]),
             int(self.config["label_resolution"]),
-            int(self.config["label_resolution"])
+            int(self.config["label_resolution"]),
         ]
 
         # End
@@ -223,9 +221,12 @@ class DiscModeler(_Modeler):
         # end if
 
         (
-            dx_fac, dgz_fac,
-            clust_dx_fac, clust_dgz_fac,
-            clust_dx_oa_slope, clust_dgz_oa_slope
+            dx_fac,
+            dgz_fac,
+            clust_dx_fac,
+            clust_dgz_fac,
+            clust_dx_oa_slope,
+            clust_dgz_oa_slope,
         ) = fair_facs
 
         # End
@@ -275,19 +276,11 @@ class DiscModeler(_Modeler):
         # End
 
         # Find the weighted sum of losses
-        ld: _Tensor = \
-            dx_fac * ldr \
-            + dgz_fac * ldf \
-            + clust_dx_fac * ldcr\
-            + clust_dgz_fac * ldcf
+        ld: _Tensor = dx_fac * ldr + dgz_fac * ldf + clust_dx_fac * ldcr + clust_dgz_fac * ldcf
 
         ld.clamp_(0, 100)
 
-        results = (
-            ldr, ldf,
-            ldcr, ldcf,
-            ld
-        )
+        results = (ldr, ldf, ldcr, ldcf, ld)
 
         return results
 
@@ -417,12 +410,7 @@ class DiscModeler(_Modeler):
         ldcf_item = ldcf.item()
         ld_item = ld.item()
 
-        results = (
-            dx_item, dgz_item,
-            ldr_item, ldf_item,
-            ldcr_item, ldcf_item,
-            ld_item
-        )
+        results = (dx_item, dgz_item, ldr_item, ldf_item, ldcr_item, ldcf_item, ld_item)
 
         return results
 
@@ -599,12 +587,7 @@ class DiscModeler(_Modeler):
         ldcf_item = ldcf.item()
         ld_item = ld.item()
 
-        results = (
-            dx_item, dgz_item,
-            ldr_item, ldf_item,
-            ldcr_item, ldcf_item,
-            ld_item
-        )
+        results = (dx_item, dgz_item, ldr_item, ldf_item, ldcr_item, ldcf_item, ld_item)
 
         return results
 

@@ -1,18 +1,16 @@
 """Algorithm."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import gc
 import time
 import traceback
 import typing
+
 from torch import cuda
 
-from aidesign_gan.libs import contexts
-from aidesign_gan.libs import results
+from aidesign_gan.libs import contexts, results
 
 _Context = contexts.Context
 _cuda_is_available = cuda.is_available
@@ -30,7 +28,7 @@ class Algo:
     """Algorithm base class."""
 
     def __init__(self):
-        """Inits self."""
+        """Initialize the instance."""
         self.context: _Union[_Context, None] = None
         """Context.
 
@@ -125,6 +123,7 @@ class Algo:
         _ = results
 
     def _noise_before_iter(self, context=None, results=None):
+        """Noise the before iter."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
@@ -141,6 +140,7 @@ class Algo:
             r.save_gen_images_after_noising()
 
     def _noise_before_epoch(self, context=None, results=None):
+        """Noise the before epoch."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
@@ -157,14 +157,11 @@ class Algo:
             r.save_gen_images_after_noising()
 
     def _run_retrial_prep(self, context=None, results=None):
+        """Run the retrial prepare."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
-        info = str(
-            f"--- Retrial exception stack trace\n"
-            f"{_format_exc()}"
-            f"--- End of retrial exception stack trace"
-        )
+        info = str(f"--- Retrial exception stack trace\n{_format_exc()}--- End of retrial exception stack trace")
 
         r.logln(info)
 

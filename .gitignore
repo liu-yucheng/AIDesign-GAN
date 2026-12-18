@@ -1,8 +1,12 @@
 # Handle patterns that start with a dot
 **/.*
 !**/.git*
+!**/.python-version
 
 # Project specific ignored files
+AGENTS.md
+CLAUDE.md
+__styles__/
 **/.aidesign_gan_app_data/
 **/.aidesign_gan_test_data/
 **/.vscode/
@@ -91,7 +95,6 @@
 **/ipython_config.py
 
 # pyenv
-**/.python-version
 
 # pipenv
 #   According to pypa/pipenv#598, it is recommended to include Pipfile.lock in version control.

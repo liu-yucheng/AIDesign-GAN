@@ -1,15 +1,12 @@
 """Results."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import os
 import typing
 
-from aidesign_gan.libs import contexts
-from aidesign_gan.libs import utils
+from aidesign_gan.libs import contexts, utils
 
 _Context = contexts.Context
 _flushlogs = utils.flushlogs
@@ -23,7 +20,7 @@ class Results:
     """Results base class."""
 
     def __init__(self, path, logs, debug_level=0):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             path: a path as the results root path
@@ -149,10 +146,7 @@ class Results:
         cconfig_loc = str(cconfig_loc)
         mconfig_loc = str(mconfig_loc)
 
-        info = str(
-            f"Used the coords config at: {cconfig_loc}\n"
-            f"Used the modelers config at: {mconfig_loc}"
-        )
+        info = str(f"Used the coords config at: {cconfig_loc}\nUsed the modelers config at: {mconfig_loc}")
 
         self.logln(info, debug_level)
 
@@ -178,5 +172,5 @@ class Results:
 
         c: _Context = self.find_context(context)
 
-        info = f"PyTorch device: \"{c.hw.device}\"  GPU count: {c.hw.gpu_count}"
+        info = f'PyTorch device: "{c.hw.device}"  GPU count: {c.hw.gpu_count}'
         self.logln(info, debug_level)

@@ -1,14 +1,9 @@
 """Coordinators."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
-from aidesign_gan.libs.coords import coord
-from aidesign_gan.libs.coords import train_coord
-from aidesign_gan.libs.coords import gen_coord
-from aidesign_gan.libs.coords import export_coord
+from aidesign_gan.libs.coords import coord, export_coord, gen_coord, train_coord
 
 Coord = coord.Coord
 TrainCoord = train_coord.TrainCoord

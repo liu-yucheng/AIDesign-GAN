@@ -1,20 +1,16 @@
 """Generation coordinator."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import datetime
 import math
-import torch
 from os import path as ospath
+
+import torch
 from torchvision import utils as tv_utils
 
-from aidesign_gan.libs import configs
-from aidesign_gan.libs import contexts
-from aidesign_gan.libs import defaults
-from aidesign_gan.libs import results
+from aidesign_gan.libs import configs, contexts, defaults, results
 from aidesign_gan.libs.coords import coord
 
 _ceil = math.ceil
@@ -34,7 +30,7 @@ class GenCoord(_Coord):
     """Generation coordinator."""
 
     def __init__(self, model_path, logs, debug_level=0):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             model_path: the model path
@@ -128,7 +124,9 @@ class GenCoord(_Coord):
             end_index = start_index + c.grids.size_each
 
             grid = _make_grid(
-                orig_list[start_index: end_index], nrow=_ceil(c.grids.size_each ** 0.5), padding=c.grids.padding
+                orig_list[start_index:end_index],
+                nrow=_ceil(c.grids.size_each**0.5),
+                padding=c.grids.padding,
             )
 
             c.images.to_save.append(grid)
@@ -184,10 +182,7 @@ class GenCoord(_Coord):
         r = self._results
         c = self._context
 
-        info = str(
-            "Started generation\n"
-            "-"
-        )
+        info = str("Started generation\n-")
 
         r.logln(info)
         c.images.to_save = []
@@ -209,10 +204,7 @@ class GenCoord(_Coord):
 
         self._save_gen_images()
 
-        info = str(
-            "-\n"
-            "Completed generation"
-        )
+        info = str("-\nCompleted generation")
 
         r.logln(info)
         r.flushlogs()

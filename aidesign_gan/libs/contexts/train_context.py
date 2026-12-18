@@ -1,21 +1,17 @@
 """Training context."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
-import numpy
 import random
-import torch
 import typing
 
+import numpy
+import torch
 from torch.utils import data
-from torchvision import datasets
-from torchvision import transforms
+from torchvision import datasets, transforms
 
-from aidesign_gan.libs import modelers
-from aidesign_gan.libs import utils
+from aidesign_gan.libs import modelers, utils
 from aidesign_gan.libs.contexts import context
 
 _BICUBIC = transforms.InterpolationMode.BICUBIC
@@ -229,7 +225,7 @@ class TrainContext(_Context):
         """
 
     def __init__(self):
-        """Inits self."""
+        """Initialize the instance."""
         super().__init__()
 
         self.dataset_path: _Union[str, None] = None
@@ -365,12 +361,14 @@ class TrainContext(_Context):
 
         dataset = _ImageFolder(
             root=path,
-            transform=_Compose([
-                _Resize(image_resolution, interpolation=_BICUBIC),
-                _CenterCrop(image_resolution),
-                _ToTensor(),
-                _Normalize(means, sdevs)
-            ])
+            transform=_Compose(
+                [
+                    _Resize(image_resolution, interpolation=_BICUBIC),
+                    _CenterCrop(image_resolution),
+                    _ToTensor(),
+                    _Normalize(means, sdevs),
+                ]
+            ),
         )
 
         subset_ratios = _nparray([train_weight, valid_weight])
@@ -392,16 +390,12 @@ class TrainContext(_Context):
             size_to_use = 2
 
         if size_to_use > size:
-            info = str(
-                f"No enough images to use\n"
-                f"  size: {size}\n"
-                f"  size_to_use: {size_to_use}"
-            )
+            info = str(f"No enough images to use\n  size: {size}\n  size_to_use: {size_to_use}")
 
             raise ValueError(info)
         # end if
 
-        indices_to_use = indices[0: size_to_use]
+        indices_to_use = indices[0:size_to_use]
         # print(f"- indices_to_use\n{indices_to_use}\n-")  # Debug
 
         train_end = int(subset_ratios[0] * size_to_use)
@@ -413,11 +407,11 @@ class TrainContext(_Context):
             train_end = size_to_use - 1
 
         train_start = 0
-        train_indices = indices_to_use[train_start: train_end]
+        train_indices = indices_to_use[train_start:train_end]
         train_set = _Subset(dataset, train_indices)
 
         valid_start, valid_end = train_end, size_to_use
-        valid_indices = indices_to_use[valid_start: valid_end]
+        valid_indices = indices_to_use[valid_start:valid_end]
         valid_set = _Subset(dataset, valid_indices)
 
         train_loader = _DataLoader(train_set, batch_size=batch_size, shuffle=True, num_workers=worker_count)

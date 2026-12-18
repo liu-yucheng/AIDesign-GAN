@@ -1,15 +1,13 @@
 """Modeler."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
-import torch
 import typing
 from os import path as ospath
-from torch import nn
-from torch import optim
+
+import torch
+from torch import nn, optim
 
 from aidesign_gan.libs import optims as libs_optims
 from aidesign_gan.libs.modelers import _helpers
@@ -43,7 +41,7 @@ class Modeler:
     """Modeler base class."""
 
     def __init__(self, model_path, config, device, gpu_count):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             model_path: a model path
@@ -102,7 +100,7 @@ class Modeler:
         """Whether the modeler has a fairness config."""
 
     def _init_after_model_setup(self, train=True):
-        """Inits self with the given args after self.model is setup.
+        """Initialize the instance with the given arguments after the model setup.
 
         Args:
             train: Training mode switch.

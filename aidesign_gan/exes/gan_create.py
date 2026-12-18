@@ -1,23 +1,19 @@
-""""gan create" command executable.
+""" "gan create" command executable.
 
 Child command of "gan."
 Can be launched directly.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import copy
 import pathlib
 import shutil
 import sys
-
 from os import path as ospath
 
-from aidesign_gan.libs import configs
-from aidesign_gan.libs import defaults
+from aidesign_gan.libs import configs, defaults
 
 # Aliases
 
@@ -38,7 +34,7 @@ _stderr = sys.stderr
 brief_usage = "gan create <path-to-model>"
 """Brief usage."""
 
-usage = fr"""
+usage = rf"""
 
 Usage: {brief_usage}
 Help: gan help
@@ -48,9 +44,9 @@ Help: gan help
 
 # Nominal info strings
 
-info = fr"""
+info = r"""
 
-Created a model at {{}}
+Created a model at {}
 
 """.strip()
 """Primary info to display."""
@@ -58,7 +54,7 @@ Created a model at {{}}
 # End of nominal info strings
 # Error info strings
 
-too_few_args_info = fr"""
+too_few_args_info = rf"""
 
 "{brief_usage}" gets too few arguments
 Expects 1 arguments; Gets {{}} arguments
@@ -67,7 +63,7 @@ Expects 1 arguments; Gets {{}} arguments
 """.strip()
 """Info to display when getting too few arguments."""
 
-too_many_args_info = fr"""
+too_many_args_info = rf"""
 
 "{brief_usage}" gets too many arguments
 Expects 1 arguments; Gets {{}} arguments
@@ -76,7 +72,7 @@ Expects 1 arguments; Gets {{}} arguments
 """.strip()
 """Info to display when getting too many arguments."""
 
-model_exists_info = fr"""
+model_exists_info = rf"""
 
 "{brief_usage}" finds that the model already exists
 Please check the model at: {{}}
@@ -85,7 +81,7 @@ Please check the model at: {{}}
 """.strip()
 """Info to display when the model to create already exists."""
 
-model_is_not_dir_info = fr"""
+model_is_not_dir_info = rf"""
 
 "{brief_usage}" finds that the model exists but not as a directory
 Please check the model at: {{}}

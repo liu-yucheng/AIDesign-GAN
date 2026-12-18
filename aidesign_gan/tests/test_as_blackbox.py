@@ -1,9 +1,7 @@
 """Executable that tests the app as a blackbox."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import asyncio
 import json
@@ -13,7 +11,6 @@ import shutil
 import threading
 import typing
 import unittest
-
 from os import path as ospath
 
 # - Private attributes
@@ -70,6 +67,7 @@ _export_status_backup_loc = _join(_test_data_path, "gan_export_status.json")
 
 
 def _fix_newline_format(instr):
+    """Fix the newline format."""
     instr = str(instr)
 
     result = instr
@@ -79,6 +77,7 @@ def _fix_newline_format(instr):
 
 
 async def _async_run_cmd(cmd, instr=""):
+    """Async the run command."""
     cmd = str(cmd)
     instr = str(instr)
 
@@ -96,6 +95,7 @@ async def _async_run_cmd(cmd, instr=""):
 
 
 def _run_cmd(cmd, instr=""):
+    """Run the command."""
     cmd = str(cmd)
     instr = str(instr)
 
@@ -189,7 +189,7 @@ class _FuncThread(_Thread):
     # GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
 
     def __init__(self, group=None, target=None, name=None, args=(), kwargs={}, *, daemon=None):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             group: Group.
@@ -200,7 +200,14 @@ class _FuncThread(_Thread):
             *: Positional-keyword and keyword-only arguments separator.
             daemon: Daemon thread switch.
         """
-        super().__init__(group=group, target=target, name=name, args=args, kwargs=kwargs, daemon=daemon)
+        super().__init__(
+            group=group,
+            target=target,
+            name=name,
+            args=args,
+            kwargs=kwargs,
+            daemon=daemon,
+        )
         self._target = target
         self._args = args
         self._kwargs = kwargs
@@ -233,9 +240,10 @@ class _FuncThread(_Thread):
 
 
 class _TestCmd(_TestCase):
+    """Represent a TestCmd class."""
 
     def __init__(self, methodName=""):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             methodName: Method name.
@@ -249,59 +257,57 @@ class _TestCmd(_TestCase):
         _makedirs(_test_data_path, exist_ok=True)
         self._log = open(_log_loc, "a+")
 
-        start_info = str(
-            "\n"
-            "- Test case {}\n"
-            "\n"
-        ).format(type(self).__name__)
+        start_info = str("\n- Test case {}\n\n").format(type(self).__name__)
         self._log.write(start_info)
 
     def tearDown(self):
         """Tears down after the tests."""
         super().tearDown()
-        end_info = str(
-            "\n"
-            "- End of test case {}\n"
-            "\n"
-        ).format(type(self).__name__)
+        end_info = str("\n- End of test case {}\n\n").format(type(self).__name__)
         self._log.write(end_info)
 
         self._log.flush()
         self._log.close()
 
     def _logstr(self, str_to_log):
+        """Logstr the operation."""
         str_to_log = str(str_to_log)
 
         if self._log is not None:
             self._log.write(str_to_log)
 
     def _log_method_start(self, method_name):
+        """Log the method start."""
         method_name = str(method_name)
 
         info = "-- Test method {}\n".format(method_name)
         self._logstr(info)
 
     def _log_method_end(self, method_name):
+        """Log the method end."""
         method_name = str(method_name)
 
         info = "-- End of test method {}\n".format(method_name)
         self._logstr(info)
 
     def _log_cmdout_start(self, cmd, stream_name):
+        """Log the cmdout start."""
         cmd = str(cmd)
         stream_name = str(stream_name)
 
-        info = "--- \"{}\" {}\n".format(cmd, stream_name)
+        info = '--- "{}" {}\n'.format(cmd, stream_name)
         self._logstr(info)
 
     def _log_cmdout_end(self, cmd, stream_name):
+        """Log the cmdout end."""
         cmd = str(cmd)
         stream_name = str(stream_name)
 
-        info = "--- End of \"{}\" {}\n".format(cmd, stream_name)
+        info = '--- End of "{}" {}\n'.format(cmd, stream_name)
         self._logstr(info)
 
     def _log_cmdout(self, cmd, stream_name, out):
+        """Log the cmdout."""
         cmd = str(cmd)
         stream_name = str(stream_name)
         out = str(out)
@@ -314,16 +320,13 @@ class _TestCmd(_TestCase):
         self._log_cmdout_end(cmd, stream_name)
 
     def _backup_app_data(self):
-        orig_locs = [
-            _train_status_loc,
-            _generate_status_loc,
-            _export_status_loc
-        ]
+        """Back up the app data."""
+        orig_locs = [_train_status_loc, _generate_status_loc, _export_status_loc]
 
         backup_locs = [
             _train_status_backup_loc,
             _generate_status_backup_loc,
-            _export_status_backup_loc
+            _export_status_backup_loc,
         ]
 
         orig_len = len(orig_locs)
@@ -338,17 +341,14 @@ class _TestCmd(_TestCase):
         # end for
 
     def _restore_app_data(self):
+        """Restore the app data."""
         backup_locs = [
             _train_status_backup_loc,
             _generate_status_backup_loc,
-            _export_status_backup_loc
+            _export_status_backup_loc,
         ]
 
-        orig_locs = [
-            _train_status_loc,
-            _generate_status_loc,
-            _export_status_loc
-        ]
+        orig_locs = [_train_status_loc, _generate_status_loc, _export_status_loc]
 
         backup_len = len(backup_locs)
         orig_len = len(orig_locs)
@@ -366,8 +366,10 @@ class _TestCmd(_TestCase):
 
 
 class _TestSimpleCmd(_TestCmd):
+    """Represent a TestSimpleCmd class."""
 
     def _test_cmd_norm(self, cmd, instr=""):
+        """Test the command normalize."""
         cmd = str(cmd)
         instr = str(instr)
 
@@ -379,11 +381,12 @@ class _TestSimpleCmd(_TestCmd):
         self._log_cmdout(cmd, "stdout", out)
         self._log_cmdout(cmd, "stderr", err)
 
-        fail_msg = "Running \"{}\" results in a timeout".format(cmd)
+        fail_msg = 'Running "{}" results in a timeout'.format(cmd)
         self.assertTrue(timed_out is False, fail_msg)
 
-        fail_msg = "Running \"{}\" results in an unexpected exit code: {}".format(cmd, exit_code)
+        fail_msg = 'Running "{}" results in an unexpected exit code: {}'.format(cmd, exit_code)
         self.assertTrue(exit_code == 0, fail_msg)
+
 
 # - End of private attributes
 # - Public attributes
@@ -505,10 +508,10 @@ class TestGANCreate(_TestCmd):
         self._log_cmdout(cmd, "stdout", out)
         self._log_cmdout(cmd, "stderr", err)
 
-        fail_msg = "Running \"{}\" results in a timeout".format(cmd)
+        fail_msg = 'Running "{}" results in a timeout'.format(cmd)
         self.assertTrue(timed_out is False, fail_msg)
 
-        fail_msg = "Running \"{}\" results in an unexpected exit code: {}".format(cmd, exit_code)
+        fail_msg = 'Running "{}" results in an unexpected exit code: {}'.format(cmd, exit_code)
         self.assertTrue(exit_code == 0, fail_msg)
 
         format_incorrect_info = "model format incorrect"
@@ -522,7 +525,7 @@ class TestGANCreate(_TestCmd):
             "discriminator_struct.py",
             "format_config.json",
             "generator_struct.py",
-            "modelers_config.json"
+            "modelers_config.json",
         ]
         contents = _listdir(_model_path)
         for fname in model_fnames:
@@ -569,17 +572,13 @@ class TestGANModel(_TestCmd):
         self._log_cmdout(cmd, "stdout", out)
         self._log_cmdout(cmd, "stderr", err)
 
-        fail_msg = "Running \"{}\" results in a timeout".format(cmd)
+        fail_msg = 'Running "{}" results in a timeout'.format(cmd)
         self.assertTrue(timed_out is False, fail_msg)
 
-        fail_msg = "Running \"{}\" results in an unexpected exit code: {}".format(cmd, exit_code)
+        fail_msg = 'Running "{}" results in an unexpected exit code: {}'.format(cmd, exit_code)
         self.assertTrue(exit_code == 0, fail_msg)
 
-        status_locs = [
-            _train_status_loc,
-            _generate_status_loc,
-            _export_status_loc
-        ]
+        status_locs = [_train_status_loc, _generate_status_loc, _export_status_loc]
 
         for loc in status_locs:
             status = _load_json(loc)
@@ -625,10 +624,10 @@ class TestGANDataset(_TestCmd):
         self._log_cmdout(cmd, "stdout", out)
         self._log_cmdout(cmd, "stderr", err)
 
-        fail_msg = "Running \"{}\" results in a timeout".format(cmd)
+        fail_msg = 'Running "{}" results in a timeout'.format(cmd)
         self.assertTrue(timed_out is False, fail_msg)
 
-        fail_msg = "Running \"{}\" results in an unexpected exit code: {}".format(cmd, exit_code)
+        fail_msg = 'Running "{}" results in an unexpected exit code: {}'.format(cmd, exit_code)
         self.assertTrue(exit_code == 0, fail_msg)
 
         status = _load_json(_train_status_loc)
@@ -685,10 +684,10 @@ class TestGANTrain(_TestCmd):
         self._log_cmdout(cmd, "stdout", out)
         self._log_cmdout(cmd, "stderr", err)
 
-        fail_msg = "Running \"{}\" results in a timeout".format(cmd)
+        fail_msg = 'Running "{}" results in a timeout'.format(cmd)
         self.assertTrue(timed_out is False, fail_msg)
 
-        fail_msg = "Running \"{}\" results in an unexpected exit code: {}".format(cmd, exit_code)
+        fail_msg = 'Running "{}" results in an unexpected exit code: {}'.format(cmd, exit_code)
         self.assertTrue(exit_code == 0, fail_msg)
 
         format_incorrect_info = "training saves and results format incorrect"
@@ -697,10 +696,7 @@ class TestGANTrain(_TestCmd):
         fail_msg = "{} is not a directory; {}".format(_model_path, format_incorrect_info)
         self.assertTrue(isdir, fail_msg)
 
-        dir_names = [
-            "Training-Results",
-            "model_saves"
-        ]
+        dir_names = ["Training-Results", "model_saves"]
 
         file_names = [
             "coords_config.json",
@@ -708,14 +704,14 @@ class TestGANTrain(_TestCmd):
             "format_config.json",
             "generator_struct.py",
             "log.txt",
-            "modelers_config.json"
+            "modelers_config.json",
         ]
 
         model_saves_file_names = [
             "discriminator_optim.pt",
             "discriminator_state.pt",
             "generator_optim.pt",
-            "generator_state.pt"
+            "generator_state.pt",
         ]
 
         contents = _listdir(_model_path)
@@ -821,10 +817,10 @@ class TestGANGenerate(_TestCmd):
 
         # Test "gan generate" results"
 
-        fail_msg = "Running \"{}\" results in a timeout".format(cmd)
+        fail_msg = 'Running "{}" results in a timeout'.format(cmd)
         self.assertTrue(timed_out is False, fail_msg)
 
-        fail_msg = "Running \"{}\" results in an unexpected exit code: {}".format(cmd, exit_code)
+        fail_msg = 'Running "{}" results in an unexpected exit code: {}'.format(cmd, exit_code)
         self.assertTrue(exit_code == 0, fail_msg)
 
         format_incorrect_info = "Generation results format incorrect"
@@ -833,10 +829,7 @@ class TestGANGenerate(_TestCmd):
         fail_msg = "{} is not a directory; {}".format(_model_path, format_incorrect_info)
         self.assertTrue(isdir, fail_msg)
 
-        dir_names = [
-            "Generation-Results",
-            "model_saves"
-        ]
+        dir_names = ["Generation-Results", "model_saves"]
 
         file_names = [
             "coords_config.json",
@@ -844,14 +837,14 @@ class TestGANGenerate(_TestCmd):
             "format_config.json",
             "generator_struct.py",
             "log.txt",
-            "modelers_config.json"
+            "modelers_config.json",
         ]
 
         model_saves_file_names = [
             "discriminator_optim.pt",
             "discriminator_state.pt",
             "generator_optim.pt",
-            "generator_state.pt"
+            "generator_state.pt",
         ]
 
         contents = _listdir(_model_path)
@@ -960,10 +953,10 @@ class TestGANExport(_TestCmd):
 
         # Test "gan export ..." results"
 
-        fail_msg = "Running \"{}\" results in a timeout".format(cmd)
+        fail_msg = 'Running "{}" results in a timeout'.format(cmd)
         self.assertTrue(timed_out is False, fail_msg)
 
-        fail_msg = "Running \"{}\" results in an unexpected exit code: {}".format(cmd, exit_code)
+        fail_msg = 'Running "{}" results in an unexpected exit code: {}'.format(cmd, exit_code)
         self.assertTrue(exit_code == 0, fail_msg)
 
         format_incorrect_info = "Export format incorrect"
@@ -987,7 +980,7 @@ class TestGANExport(_TestCmd):
             "discriminator_state.onnx",
             "discriminator_state_script.pt",
             "generator_state.onnx",
-            "generator_state_script.pt"
+            "generator_state_script.pt",
         ]
 
         contents = _listdir(_export_path)
@@ -1031,6 +1024,7 @@ class TestGANExport(_TestCmd):
 def main():
     """Runs this module as an executable."""
     unittest.main(verbosity=1)
+
 
 # - End of public attributes
 # - Top level code

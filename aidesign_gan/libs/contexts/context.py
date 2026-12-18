@@ -1,17 +1,15 @@
 """Context."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
-import numpy
 import random
-import torch
 import typing
 
-from aidesign_gan.libs import configs
-from aidesign_gan.libs import utils
+import numpy
+import torch
+
+from aidesign_gan.libs import configs, utils
 
 _CoordsConfig = configs.CoordsConfig
 _DotDict = utils.DotDict
@@ -50,7 +48,7 @@ class Context:
         """Number of GPUs to use."""
 
     def __init__(self):
-        """Inits self."""
+        """Initialize the instance."""
 
         self.model_path: _Union[str, None] = None
         """Model path.
@@ -201,9 +199,7 @@ class Context:
         cconfig = self.find_cconfig(cconfig)
         _ = mconfig
 
-        use_dc_config = cconfig_key not in cconfig and \
-            cconfig_key != "training" and \
-            cconfig_key != "generation"
+        use_dc_config = cconfig_key not in cconfig and cconfig_key != "training" and cconfig_key != "generation"
 
         if use_dc_config:
             dc_config = _CoordsConfig.load_default()
@@ -213,7 +209,7 @@ class Context:
         # end if
 
         manual_seed = config["manual_seed"]
-        seed_max = 2 ** 32 - 1
+        seed_max = 2**32 - 1
 
         if hasattr(manual_seed, "__int__"):
             mode = "manual"
@@ -249,9 +245,7 @@ class Context:
         cconfig = self.find_cconfig(cconfig)
         _ = mconfig
 
-        use_dc_config = cconfig_key not in cconfig and \
-            cconfig_key != "training" and \
-            cconfig_key != "generation"
+        use_dc_config = cconfig_key not in cconfig and cconfig_key != "training" and cconfig_key != "generation"
 
         if use_dc_config:
             dc_config = _CoordsConfig.load_default()

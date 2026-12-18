@@ -1,13 +1,11 @@
-""""gan generate" command executable.
+""" "gan generate" command executable.
 
 Child command of "gan."
 Can be launched directly.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import copy
 import datetime
@@ -16,10 +14,7 @@ import traceback
 import typing
 from os import path as ospath
 
-from aidesign_gan.libs import coords
-from aidesign_gan.libs import defaults
-from aidesign_gan.libs import statuses
-from aidesign_gan.libs import utils
+from aidesign_gan.libs import coords, defaults, statuses, utils
 
 # Aliases
 
@@ -43,7 +38,7 @@ _TimedInput = utils.TimedInput
 brief_usage = "gan generate"
 """Brief usage."""
 
-usage = fr"""
+usage = rf"""
 
 Usage: {brief_usage}
 Help: gan help
@@ -56,7 +51,7 @@ timeout = float(30)
 
 # Nominal info strings
 
-info = fr"""
+info = rf"""
 
 "{brief_usage}":
 {{}}
@@ -67,23 +62,23 @@ Do you want to continue? [ Y (Yes) | n (no) ]: < default: Yes, timeout: {timeout
 """.strip()
 """Primary info to display."""
 
-will_start_session_info = fr"""
+will_start_session_info = r"""
 
 Will start a generation session
----- The following will be logged to: {{}} ----
+---- The following will be logged to: {} ----
 
 """.strip()
 """Info to display when the session starts."""
 
-completed_session_info = fr"""
+completed_session_info = r"""
 
----- The above has been logged to: {{}} ----
+---- The above has been logged to: {} ----
 Completed the generation session
 
 """.strip()
 """Info to display when the session completes."""
 
-aborted_session_info = fr"""
+aborted_session_info = r"""
 
 Aborted the generation session
 
@@ -93,7 +88,7 @@ Aborted the generation session
 # End of nominal info strings
 # Error info strings
 
-too_many_args_info = fr"""
+too_many_args_info = rf"""
 
 "{brief_usage}" gets too many arguments
 Expects 0 arguments; Gets {{}} arguments
@@ -102,7 +97,7 @@ Expects 0 arguments; Gets {{}} arguments
 """.strip()
 """Info to display when getting too many arguments."""
 
-none_model_info = fr"""
+none_model_info = rf"""
 
 "{brief_usage}" finds that the "model_path" selection is None
 Please select a model with the "gan model ..." command
@@ -111,9 +106,9 @@ Please select a model with the "gan model ..." command
 """.strip()
 """Info to display when the model selection is None."""
 
-stopped_session_info = fr"""
+stopped_session_info = r"""
 
----- The above has been logged to: {{}} ----
+---- The above has been logged to: {} ----
 Stopped the generation session
 
 """.strip()
@@ -122,28 +117,28 @@ Stopped the generation session
 # End of error info strings
 # Session info strings
 
-session_header_info = fr"""
+session_header_info = r"""
 
 AIDesign-GAN generation session
-Model path: {{}}
+Model path: {}
 -
 
 """.strip()
 """Session header info."""
 
-session_stop_trailer_info = fr"""
+session_stop_trailer_info = r"""
 
 -
-Execution stopped after: {{}} (days, hours: minutes: seconds)
+Execution stopped after: {} (days, hours: minutes: seconds)
 End of AIDesign-GAN generation session (stopped from an exception)
 
 """.strip()
 """Session trailer info to display after execution stops."""
 
-session_comp_trailer_info = fr"""
+session_comp_trailer_info = r"""
 
 -
-Execution time: {{}} (days, hours: minutes: seconds)
+Execution time: {} (days, hours: minutes: seconds)
 End of AIDesign-GAN generation session
 
 """.strip()
@@ -160,6 +155,7 @@ log_loc = None
 
 
 def _start_session():
+    """Start the session."""
     global model_path
     global log_loc
 
@@ -190,6 +186,7 @@ def _start_session():
 
 
 def _append_status_to_lines(status, lines, tab_width1, tab_width2):
+    """Append the status to lines."""
     status: dict = status
     lines: list = lines
     tab_width1 = int(tab_width1)

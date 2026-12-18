@@ -1,9 +1,7 @@
 """Generation results."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 from aidesign_gan.libs import contexts
 from aidesign_gan.libs.results import results
@@ -16,7 +14,7 @@ class GenResults(_Results):
     """Generation results."""
 
     def __init__(self, path, logs, debug_level=0):
-        """Inits self with the given args.
+        """Initialize the instance with the given arguments.
 
         Args:
             path: the root path of the results
@@ -40,10 +38,7 @@ class GenResults(_Results):
             "- Generator model structure\n"
             "{}\n"
             "-"
-        ).format(
-            c.g.size, c.g.training_size,
-            str(c.g.model)
-        )
+        ).format(c.g.size, c.g.training_size, str(c.g.model))
 
         self.logln(info, debug_level)
 
@@ -56,11 +51,16 @@ class GenResults(_Results):
         """
         c: _GenContext = self.find_context(context)
 
-        needs_log = c.batch_prog.index == 0 or \
-            (c.batch_prog.index + 1) % 15 == 0 or \
-            c.batch_prog.index == c.batch_prog.count - 1
+        needs_log = (
+            c.batch_prog.index == 0
+            or (c.batch_prog.index + 1) % 15 == 0
+            or c.batch_prog.index == c.batch_prog.count - 1
+        )
 
         if not needs_log:
             return
 
-        self.logln(f"Generated image batch {c.batch_prog.index + 1} / {c.batch_prog.count}", debug_level)
+        self.logln(
+            f"Generated image batch {c.batch_prog.index + 1} / {c.batch_prog.count}",
+            debug_level,
+        )

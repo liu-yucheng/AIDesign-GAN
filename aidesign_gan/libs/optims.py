@@ -5,12 +5,11 @@ Based on the "prediction" concept in [2] and the code in [5].
 NOTE: The [*] reference list is in AIDesign-GAN's main README.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import math
+
 import torch
 from torch import optim
 
@@ -27,8 +26,17 @@ class PredAdam(_Optimizer):
     An Adam optimizer with the predict and restore extra functions.
     """
 
-    def __init__(self, params, lr=1e-3, betas=(0.9, 0.999), eps=1e-8, weight_decay=0, amsgrad=False, pred_factor=1):
-        """ Inits self with the given args.
+    def __init__(
+        self,
+        params,
+        lr=1e-3,
+        betas=(0.9, 0.999),
+        eps=1e-8,
+        weight_decay=0,
+        amsgrad=False,
+        pred_factor=1,
+    ):
+        """Initialize the instance with the given arguments.
 
         Args:
             params: iterable of parameters to optimize or dicts defining parameter groups

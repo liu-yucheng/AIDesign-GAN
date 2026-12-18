@@ -1,56 +1,140 @@
-# G (Generator)
-# CNN (Convolutional Neural Network)
-# Resize transposed convolution
+# ruff: noqa: F821
+# AIDesign-GAN default generator structure.
+# Residual resize-convolution neural network.
+# The learnable design follows the reference ResNet design exactly.
 
-import torch
 from torch import nn
 
-self = self
-zr = self.config["noise_resolution"]
-zc = self.config["noise_channel_count"]
-ir = self.config["image_resolution"]
-ic = self.config["image_channel_count"]
-fm = self.config["feature_map_count"]
+from aidesign_gan.libs.modelers import residual
 
-# NOTE:
-# nn.ConvTranspose2d positional params: in_channels, out_channels, kernel_size, stride, padding
-# nn.Upsample positional params: size
-# nn.ReLU positional params: inplace
-# nn.BatchNorm2d positional params: num_features
+noise_resolution = int(self.config["noise_resolution"])
+noise_channel_count = int(self.config["noise_channel_count"])
+image_resolution = int(self.config["image_resolution"])
+image_channel_count = int(self.config["image_channel_count"])
+feature_map_count = int(self.config["feature_map_count"])
 
-_ConvTranspose2d = nn.ConvTranspose2d
-_Upsample = nn.Upsample
-_ReLU = nn.ReLU
-_BatchNorm2d = nn.BatchNorm2d
-_Tanh = nn.Tanh
-_compile = torch.compile
+feature_scale = feature_map_count / 64.0
+latent_feature_count = noise_channel_count * noise_resolution * noise_resolution
+output_resize_factor = image_resolution / 32.0
+
+ResidualConvolution = residual.ResidualConvolution
+ResidualLinear = residual.ResidualLinear
+StaticReshape = residual.StaticReshape
 
 self.model = nn.Sequential(
-    # Layer group 1. input group
-    _Upsample(4, mode="bicubic", align_corners=False),
-    _ConvTranspose2d(zc, int(7 * fm), 3, 1, 1, bias=False),
-    _BatchNorm2d(int(7 * fm)),
-    _ReLU(True),
-    # 2.
-    _Upsample(int(ir // 8), mode="bilinear", align_corners=False),
-    _ConvTranspose2d(int(7 * fm), int(5 * fm), 3, 1, 1, bias=False),
-    _BatchNorm2d(int(5 * fm)),
-    _ReLU(True),
-    # 3.
-    _Upsample(int(ir // 4), mode="bilinear", align_corners=False),
-    _ConvTranspose2d(int(5 * fm), int(3 * fm), 3, 1, 1, bias=False),
-    _BatchNorm2d(int(3 * fm)),
-    _ReLU(True),
-    # 4.
-    _Upsample(int(ir // 2), mode="bilinear", align_corners=False),
-    _ConvTranspose2d(int(3 * fm), fm, 3, 1, 1, bias=False),
-    _BatchNorm2d(fm),
-    _ReLU(True),
-    # 5. output group
-    _Upsample(ir, mode="bicubic", align_corners=False),
-    _ConvTranspose2d(fm, ic, 5, 1, 2, bias=False),
-    _Tanh()
+    nn.Flatten(),
+    ResidualLinear(latent_feature_count, int(round(160 * feature_scale)), activation_name="leaky"),
+    ResidualLinear(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualLinear(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualLinear(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)) * 4 * 4,
+        activation_name="leaky",
+    ),
+    StaticReshape((int(round(160 * feature_scale)), 4, 4)),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        resize_factor=1.0,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(160 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(160 * feature_scale)),
+        int(round(80 * feature_scale)),
+        resize_factor=2.0,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        resize_factor=2.0,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(80 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(80 * feature_scale)),
+        int(round(64 * feature_scale)),
+        resize_factor=2.0,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(64 * feature_scale)),
+        int(round(32 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(32 * feature_scale)),
+        int(round(16 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(16 * feature_scale)),
+        int(round(8 * feature_scale)),
+        activation_name="leaky",
+    ),
+    ResidualConvolution(
+        int(round(8 * feature_scale)),
+        3,
+        resize_factor=1.0,
+        activation_name="leaky",
+    ),
+    ResidualConvolution(3, 3, activation_name="none", normalization_scale=1.0),
+    ResidualConvolution(
+        3,
+        image_channel_count,
+        resize_factor=output_resize_factor,
+        activation_name="none",
+        normalization_scale=1.0,
+    ),
+    nn.Tanh(),
 )
 
 # Currently, torch.compile does not support Windows because OpenAI's triton does not support Windows.
-# self.model = _compile(self.model)
+# self.model = torch.compile(self.model)

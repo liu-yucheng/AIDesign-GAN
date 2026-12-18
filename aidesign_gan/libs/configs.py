@@ -1,15 +1,11 @@
 """Configurations."""
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 from os import path as ospath
 
-from aidesign_gan.libs import defaults
-from aidesign_gan.libs import pack_info
-from aidesign_gan.libs import utils
+from aidesign_gan.libs import defaults, pack_info, utils
 
 _clamp_float = utils.clamp_float
 _join = ospath.join
@@ -105,12 +101,14 @@ class Config:
 
     @classmethod
     def _verify_str(cls, from_dict, key):
+        """Verify the string."""
         val = from_dict[key]
         val = str(val)
         from_dict[key] = val
 
     @classmethod
     def _verify_int_ge_0(cls, from_dict, key):
+        """Verify the integer greater than or equal to 0."""
         val = from_dict[key]
         val = int(val)
 
@@ -121,6 +119,7 @@ class Config:
 
     @classmethod
     def _verify_int_ge_1(cls, from_dict, key):
+        """Verify the integer greater than or equal to 1."""
         val = from_dict[key]
         val = int(val)
 
@@ -134,12 +133,14 @@ class Config:
 
     @classmethod
     def _verify_float(cls, from_dict, key):
+        """Verify the float."""
         val = from_dict[key]
         val = float(val)
         from_dict[key] = val
 
     @classmethod
     def _verify_float_ge_0(cls, from_dict, key):
+        """Verify the float greater than or equal to 0."""
         val = from_dict[key]
         val = float(val)
 
@@ -150,6 +151,7 @@ class Config:
 
     @classmethod
     def _verify_float_clamp(cls, from_dict, key, bound1, bound2):
+        """Verify the float clamp."""
         val = from_dict[key]
         val = float(val)
         val = _clamp_float(val, bound1, bound2)
@@ -166,6 +168,7 @@ class CoordsConfig(Config):
 
     @classmethod
     def _verify_int_nonable(cls, from_dict, key):
+        """Verify the integer nonable."""
         val = from_dict[key]
 
         if val is not None:
@@ -175,12 +178,14 @@ class CoordsConfig(Config):
 
     @classmethod
     def _verify_bool(cls, from_dict, key):
+        """Verify the bool."""
         val = from_dict[key]
         val = bool(val)
         from_dict[key] = val
 
     @classmethod
     def verify(cls, from_dict):
+        """Verify the operation."""
         from_dict = super().verify(from_dict)
 
         train = from_dict["training"]
@@ -199,7 +204,7 @@ class CoordsConfig(Config):
             cls._verify_int_ge_0(train, iteration_count_key)
             train[iter_count_key] = train[iteration_count_key]
         else:
-            raise KeyError(f"train has no key \"{iter_count_key}\" nor \"{iteration_count_key}\"")
+            raise KeyError(f'train has no key "{iter_count_key}" nor "{iteration_count_key}"')
         # end if
 
         epochs_per_iter_key = "epochs_per_iter"
@@ -212,7 +217,7 @@ class CoordsConfig(Config):
             cls._verify_int_ge_0(train, epochs_per_iteration_key)
             train[epochs_per_iter_key] = train[epochs_per_iteration_key]
         else:
-            raise KeyError(f"train has no key \"{epochs_per_iter_key}\" nor \"{epochs_per_iteration_key}\"")
+            raise KeyError(f'train has no key "{epochs_per_iter_key}" nor "{epochs_per_iteration_key}"')
         # end if
 
         cls._verify_int_ge_0(train, "max_rollbacks")
@@ -283,6 +288,7 @@ class ModelersConfig(Config):
 
     @classmethod
     def _verify_modeler_commons(cls, from_dict):
+        """Verify the modeler commons."""
         cls._verify_int_ge_1(from_dict, "image_resolution")
         cls._verify_int_ge_1(from_dict, "image_channel_count")
 
@@ -296,7 +302,7 @@ class ModelersConfig(Config):
             cls._verify_int_ge_1(from_dict, fm_size_key)
             from_dict[fm_count_key] = from_dict[fm_size_key]
         else:
-            raise KeyError(f"from_dict has no key \"{fm_count_key}\" nor \"{fm_size_key}\"")
+            raise KeyError(f'from_dict has no key "{fm_count_key}" nor "{fm_size_key}"')
         # end if
 
         cls._verify_str(from_dict, "struct_name")
@@ -395,6 +401,7 @@ class ModelersConfig(Config):
 
     @classmethod
     def verify(cls, from_dict):
+        """Verify the operation."""
         from_dict = super().verify(from_dict)
 
         disc = from_dict["discriminator"]
@@ -435,6 +442,7 @@ class DiscConfig(Config):
 
     @classmethod
     def verify(cls, from_dict):
+        """Verify the operation."""
         from_dict = super().verify(from_dict)
 
         cls._verify_int_ge_1(from_dict, "image_resolution")
@@ -450,7 +458,7 @@ class DiscConfig(Config):
             cls._verify_int_ge_1(from_dict, fm_size_key)
             from_dict[fm_count_key] = from_dict[fm_size_key]
         else:
-            raise KeyError(f"from_dict has no key \"{fm_count_key}\" nor \"{fm_size_key}\"")
+            raise KeyError(f'from_dict has no key "{fm_count_key}" nor "{fm_size_key}"')
         # end if
 
         if fm_size_key in from_dict:
@@ -474,6 +482,7 @@ class GenConfig(Config):
 
     @classmethod
     def verify(cls, from_dict):
+        """Verify the operation."""
         from_dict = super().verify(from_dict)
 
         cls._verify_int_ge_1(from_dict, "noise_resolution")
@@ -491,7 +500,7 @@ class GenConfig(Config):
             cls._verify_int_ge_1(from_dict, fm_size_key)
             from_dict[fm_count_key] = from_dict[fm_size_key]
         else:
-            raise KeyError(f"from_dict has no key \"{fm_count_key}\" nor \"{fm_size_key}\"")
+            raise KeyError(f'from_dict has no key "{fm_count_key}" nor "{fm_size_key}"')
         # end if
 
         if fm_size_key in from_dict:
@@ -518,6 +527,7 @@ class FormatConfig(Config):
 
     @classmethod
     def load_default(cls):
+        """Load the default."""
         result = super().load_default()
 
         version = cls.ver
@@ -528,6 +538,7 @@ class FormatConfig(Config):
 
     @classmethod
     def verify(cls, from_dict):
+        """Verify the operation."""
         from_dict = super().verify(from_dict)
 
         cls._verify_str(from_dict, "aidesign_gan_version")

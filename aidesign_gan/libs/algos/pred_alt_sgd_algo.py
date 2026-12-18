@@ -5,17 +5,13 @@ Based on the GAN training algorithm in [2].
 NOTE: The [*] reference list is in AIDesign-GAN's main README.
 """
 
-# Copyright 2022-2023 Yucheng Liu. GNU GPL3 license.
-# GNU GPL3 license copy: https://www.gnu.org/licenses/gpl-3.0.txt
-# First added by username: liu-yucheng
-# Last updated by username: liu-yucheng
+# Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
+# AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import numpy
 import torch
 
-from aidesign_gan.libs import contexts
-from aidesign_gan.libs import results
-from aidesign_gan.libs import utils
+from aidesign_gan.libs import contexts, results, utils
 from aidesign_gan.libs.algos import algo
 
 # Aliases
@@ -38,7 +34,7 @@ class PredAltSGDAlgo(_Algo):
     """
 
     def __init__(self):
-        """Inits self."""
+        """Initialize the instance."""
         super().__init__()
 
     def _train_and_step_d(self, real_data, fake_data, context=None, results=None):
@@ -84,6 +80,7 @@ class PredAltSGDAlgo(_Algo):
         return dgz2, lg
 
     def _train_d_and_g(self, context=None, results=None):
+        """Train the d and g."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
@@ -127,8 +124,7 @@ class PredAltSGDAlgo(_Algo):
             ld = 0.5 * (ldr + ldf)
 
             # Detect training collapse
-            batch_collapsed = ld >= c.collapses.max_loss or \
-                lg >= c.collapses.max_loss
+            batch_collapsed = ld >= c.collapses.max_loss or lg >= c.collapses.max_loss
 
             if batch_collapsed:
                 c.collapses.batch_count += 1
@@ -158,6 +154,7 @@ class PredAltSGDAlgo(_Algo):
         r.log_epoch_loss("tg")
 
     def _valid_d(self, context=None, results=None):
+        """Valid the d."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
@@ -200,6 +197,7 @@ class PredAltSGDAlgo(_Algo):
         r.log_epoch_loss("vd")
 
     def _valid_g(self, context=None, results=None):
+        """Valid the g."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
@@ -234,7 +232,10 @@ class PredAltSGDAlgo(_Algo):
         epoch_collapsed = False
 
         if len(c.collapses.epochs) > 0:
-            epoch_collapsed = (c.loops.iter_.index, c.loops.epoch.index) == c.collapses.epochs[-1]
+            epoch_collapsed = (
+                c.loops.iter_.index,
+                c.loops.epoch.index,
+            ) == c.collapses.epochs[-1]
 
         if epoch_collapsed:
             c.mods.d.load()
@@ -245,6 +246,7 @@ class PredAltSGDAlgo(_Algo):
         # end if
 
     def _save_best_g(self, context=None, results=None):
+        """Save the best g."""
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
@@ -258,7 +260,10 @@ class PredAltSGDAlgo(_Algo):
         epoch_collapsed = False
 
         if len(c.collapses.epochs) > 0:
-            epoch_collapsed = (c.loops.iter_.index, c.loops.epoch.index) == c.collapses.epochs[-1]
+            epoch_collapsed = (
+                c.loops.iter_.index,
+                c.loops.epoch.index,
+            ) == c.collapses.epochs[-1]
 
         if epoch_collapsed:
             c.mods.g.load()
@@ -269,6 +274,7 @@ class PredAltSGDAlgo(_Algo):
         # end if
 
     def _run_norm_epoch(self, context=None, results=None):
+        """Run the normalize epoch."""
         _ = context
         r: _TrainResults = self.find_results(results)
 
@@ -287,6 +293,7 @@ class PredAltSGDAlgo(_Algo):
         r.flushlogs()
 
     def _run_iter(self, context=None, results=None):
+        """Run the iter."""
         c: _TrainContext = self.find_context(context)
         _ = results
 
@@ -318,10 +325,7 @@ class PredAltSGDAlgo(_Algo):
         c: _TrainContext = self.find_context(context)
         r: _TrainResults = self.find_results(results)
 
-        info = str(
-            "Started predictive alternating SGD algorithm\n"
-            "-"
-        )
+        info = str("Started predictive alternating SGD algorithm\n-")
 
         r.logln(info)
         r.log_pred_factor()
@@ -341,9 +345,6 @@ class PredAltSGDAlgo(_Algo):
             c.loops.iter_.index += 1
         # ene while
 
-        info = str(
-            "-\n"
-            "Completed predictive alternating SGD algorithm"
-        )
+        info = str("-\nCompleted predictive alternating SGD algorithm")
 
         r.logln(info)

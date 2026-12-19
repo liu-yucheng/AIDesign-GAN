@@ -38,7 +38,13 @@ class DiscModeler(_Modeler):
     """Discriminator modeler."""
 
     def __init__(
-        self, model_path, config, device, gpu_count, train=True, acceleration_mode=accelerations.DEFAULT_MODE
+        self,
+        model_path,
+        config,
+        device,
+        gpu_count,
+        train=True,
+        aggressive_acceleration=accelerations.DEFAULT_AGGRESSIVE_ACCELERATION,
     ):
         """Initialize the instance with the given arguments.
 
@@ -52,9 +58,15 @@ class DiscModeler(_Modeler):
                 >= 1 means some GPUs available.
             train: Training mode flag.
                 Controls whether to setup the optimizer.
-            acceleration_mode: an optional acceleration mode
+            aggressive_acceleration: an optional aggressive acceleration switch
         """
-        super().__init__(model_path, config, device, gpu_count, acceleration_mode=acceleration_mode)
+        super().__init__(
+            model_path,
+            config,
+            device,
+            gpu_count,
+            aggressive_acceleration=aggressive_acceleration,
+        )
 
         # Setup self.model
 

@@ -41,7 +41,14 @@ _Union = typing.Union
 class Modeler:
     """Modeler base class."""
 
-    def __init__(self, model_path, config, device, gpu_count, acceleration_mode=accelerations.DEFAULT_MODE):
+    def __init__(
+        self,
+        model_path,
+        config,
+        device,
+        gpu_count,
+        aggressive_acceleration=accelerations.DEFAULT_AGGRESSIVE_ACCELERATION,
+    ):
         """Initialize the instance with the given arguments.
 
         Args:
@@ -52,7 +59,7 @@ class Modeler:
             gpu_count: Number of GPUs to use.
                 0 means no GPU available.
                 >= 1 means some GPUs available.
-            acceleration_mode: an optional acceleration mode
+            aggressive_acceleration: an optional aggressive acceleration switch
         """
         self.model_path = model_path
         """Model path."""
@@ -62,14 +69,12 @@ class Modeler:
         """Device to use, will be the GPUs if they are available."""
         self.gpu_count = gpu_count
         """Number of GPUs to use, >= 1 if GPUs are available."""
-        self.acceleration_mode = accelerations.verify_mode(acceleration_mode)
-        """Acceleration mode."""
-        self.amp_dtype = accelerations.find_amp_dtype(self.acceleration_mode, self.device)
+        self.aggressive_acceleration = accelerations.verify_acceleration(aggressive_acceleration)
+        """Aggressive acceleration switch."""
+        self.amp_dtype = accelerations.find_amp_dtype(self.aggressive_acceleration, self.device)
         """Automatic mixed precision data type or None when disabled."""
         self.non_blocking = bool(
-            accelerations.is_aggressive_mode(self.acceleration_mode)
-            and self.device is not None
-            and self.device.type == "cuda"
+            self.aggressive_acceleration and self.device is not None and self.device.type == "cuda"
         )
         """Whether to use non-blocking host-to-device transfers."""
 

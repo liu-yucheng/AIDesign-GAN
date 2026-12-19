@@ -176,7 +176,7 @@ class Results:
         self.logln(info, debug_level)
 
     def log_acceleration(self, context=None, debug_level=0):
-        """Logs the acceleration mode info.
+        """Logs the acceleration info.
 
         Args:
             context: optional context
@@ -184,5 +184,5 @@ class Results:
         """
         c: _Context = self.find_context(context)
 
-        info = f"Acceleration mode: {c.acceleration_mode}"
+        info = f"Aggressive acceleration: {c.aggressive_acceleration}"
         self.logln(info, debug_level)

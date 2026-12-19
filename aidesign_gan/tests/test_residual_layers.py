@@ -1,4 +1,4 @@
-"""Tests for the residual layers with raw-input shortcuts."""
+"""Tests for the residual layers with weighted direct-pass shortcuts."""
 
 # Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
 # AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
@@ -14,37 +14,56 @@ _ResidualLinear = residual.ResidualLinear
 _ResidualSequential = residual.ResidualSequential
 
 
-def test_convolution_shortcut_uses_raw_input():
-    """Tests that the convolution shortcut comes from the raw input."""
+def test_shortcut_weights_initialize_equal_and_nonzero():
+    """Tests that each residual layer initializes its two shortcut weights equal and non-zero."""
+    for layer in [_ResidualConvolution(1, 1), _ResidualLinear(1, 1)]:
+        raw_weight = layer._raw_input_weight.detach()
+        previous_weight = layer._previous_output_weight.detach()
+        assert raw_weight.reshape(-1).tolist() == pytest.approx([0.5])
+        assert previous_weight.reshape(-1).tolist() == pytest.approx([0.5])
+        assert torch.all(raw_weight != 0)
+        assert torch.all(previous_weight != 0)
+
+
+def test_convolution_shortcut_blends_raw_and_previous_inputs():
+    """Tests that the convolution shortcut blends the raw and previous inputs with softmax weights."""
     layer = _ResidualConvolution(1, 2, activation_name="none")
     with torch.no_grad():
         layer._convolution.weight.zero_()
         layer._normalization.weight.zero_()
         layer._normalization.bias.zero_()
+        layer._raw_input_weight.fill_(0.3)
+        layer._previous_output_weight.fill_(-0.7)
 
     raw_inputs = torch.arange(4, dtype=torch.float).reshape(1, 1, 2, 2)
-    previous_inputs = torch.zeros(1, 1, 4, 4)
-    expected = torch.nn.functional.interpolate(
+    previous_inputs = torch.arange(16, dtype=torch.float).reshape(1, 1, 4, 4)
+    raw_shortcut = torch.nn.functional.interpolate(
         raw_inputs,
         size=(4, 4),
         mode="bilinear",
         align_corners=False,
     ).repeat(1, 2, 1, 1)
+    previous_shortcut = previous_inputs.repeat(1, 2, 1, 1)
+    probabilities = torch.softmax(torch.tensor([0.3, -0.7]), dim=0)
+    expected = probabilities[0] * raw_shortcut + probabilities[1] * previous_shortcut
 
     output = layer(previous_inputs, raw_inputs)
     assert output.reshape(-1).tolist() == pytest.approx(expected.reshape(-1).tolist())
 
 
-def test_linear_shortcut_uses_raw_input():
-    """Tests that the linear shortcut comes from the raw input."""
+def test_linear_shortcut_blends_raw_and_previous_inputs():
+    """Tests that the linear shortcut blends the raw and previous inputs with softmax weights."""
     layer = _ResidualLinear(4, 4, activation_name="none")
     with torch.no_grad():
         layer._linear.weight.zero_()
         layer._linear.bias.zero_()
+        layer._raw_input_weight.fill_(1.2)
+        layer._previous_output_weight.fill_(-0.4)
 
     raw_inputs = torch.arange(4, dtype=torch.float).reshape(1, 2, 2)
-    previous_inputs = torch.zeros(1, 4)
-    expected = raw_inputs.flatten(1)
+    previous_inputs = torch.tensor([[10.0, 20.0, 30.0, 40.0]])
+    probabilities = torch.softmax(torch.tensor([1.2, -0.4]), dim=0)
+    expected = probabilities[0] * raw_inputs.flatten(1) + probabilities[1] * previous_inputs
 
     output = layer(previous_inputs, raw_inputs)
     assert output.reshape(-1).tolist() == pytest.approx(expected.reshape(-1).tolist())
@@ -60,6 +79,8 @@ def test_sequential_passes_raw_input_to_residual_layers():
     with torch.no_grad():
         residual_layer._linear.weight.zero_()
         residual_layer._linear.bias.zero_()
+        residual_layer._raw_input_weight.fill_(50.0)
+        residual_layer._previous_output_weight.fill_(-50.0)
 
     model = _ResidualSequential(nn.Flatten(), transformation, residual_layer)
     raw_inputs = torch.arange(4, dtype=torch.float).reshape(1, 2, 2)

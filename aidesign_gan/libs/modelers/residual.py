@@ -3,8 +3,8 @@
 The design extends the residual resize-convolution architecture from the
 AIDesign machine-learning assignment code base.
 Every learnable layer has a residual branch and a direct-pass shortcut.
-The direct-pass shortcut comes from the raw input of the module sequence instead of
-the output of the previous layer.
+The direct-pass shortcut blends the raw input of the module sequence and the previous layer output
+with two learnable weights and a softmax normalization.
 Bilinear interpolation resizes spatial dimensions, and linear interpolation
 resizes feature counts on the direct-pass shortcut.
 """
@@ -187,10 +187,38 @@ class StaticReshape(nn.Module):
 
 
 class ResidualLayer(nn.Module):
-    """Base class for a residual layer with a direct-pass shortcut from the raw input."""
+    """Base class for a residual layer with a weighted direct-pass shortcut.
+
+    Attributes:
+        _raw_input_weight (torch.nn.Parameter): Learnable blend weight for the raw-input shortcut.
+        _previous_output_weight (torch.nn.Parameter): Learnable blend weight for the previous-output shortcut.
+    """
+
+    def __init__(self) -> None:
+        """Initialize the equal non-zero learnable shortcut blend weights."""
+        super().__init__()
+        self._raw_input_weight = nn.Parameter(torch.full((1,), 0.5))
+        self._previous_output_weight = nn.Parameter(torch.full((1,), 0.5))
+
+    def _combine_shortcuts(self, raw_shortcut: Tensor, previous_shortcut: Tensor) -> Tensor:
+        """Blend the raw-input and previous-output shortcuts with a softmax gate.
+
+        Args:
+            raw_shortcut (torch.Tensor): Shortcut tensor derived from the raw input.
+            previous_shortcut (torch.Tensor): Shortcut tensor derived from the previous layer output.
+
+        Returns:
+            torch.Tensor: Blended shortcut tensor.
+        """
+        shortcut_weights = torch.stack(
+            (self._raw_input_weight, self._previous_output_weight),
+            dim=0,
+        )
+        shortcut_probabilities = torch.softmax(shortcut_weights, dim=0)
+        return shortcut_probabilities[0] * raw_shortcut + shortcut_probabilities[1] * previous_shortcut
 
     def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
-        """Compute the residual output with the raw-input direct pass added.
+        """Compute the residual output with the blended direct pass added.
 
         Args:
             inputs (torch.Tensor): Input from the previous layer.
@@ -203,12 +231,14 @@ class ResidualLayer(nn.Module):
 
 
 class ResidualConvolution(ResidualLayer):
-    """A resize-convolution layer with a direct-pass shortcut from the raw input.
+    """A resize-convolution layer with a weighted direct-pass shortcut.
 
     The layer resizes the previous-layer input with bilinear interpolation when the spatial size changes.
     The learnable residual is a 3x3 convolution with stride 1 and reflection padding 1.
-    The direct pass has no learnable parameter.
-    The direct pass resizes the raw input spatially and interpolates the feature channels linearly.
+    The direct pass blends the resized raw input and the resized previous-layer output.
+    Each direct-pass source has one learnable softmax blend weight.
+    Bilinear interpolation fits the spatial size, and linear interpolation between feature channels
+    fits the channel count.
 
     Attributes:
         _convolution (torch.nn.Conv2d): Learnable residual convolution.
@@ -258,7 +288,7 @@ class ResidualConvolution(ResidualLayer):
         self._activation = make_activation(activation_name)
 
     def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
-        """Compute the residual output with the raw-input direct pass added.
+        """Compute the residual output with the blended direct pass added.
 
         Args:
             inputs (torch.Tensor): Input feature map from the previous layer.
@@ -279,24 +309,28 @@ class ResidualConvolution(ResidualLayer):
             )
         padded = self._reflection_padding(residual_inputs)
         residual = self._normalization(self._convolution(padded))
-        shortcut = raw_inputs
-        if int(shortcut.shape[2]) != output_height or int(shortcut.shape[3]) != output_width:
-            shortcut = torch.nn.functional.interpolate(
-                shortcut,
+        raw_shortcut = raw_inputs
+        if int(raw_shortcut.shape[2]) != output_height or int(raw_shortcut.shape[3]) != output_width:
+            raw_shortcut = torch.nn.functional.interpolate(
+                raw_shortcut,
                 size=(output_height, output_width),
                 mode="bilinear",
                 align_corners=False,
             )
-        shortcut = _interpolate_channels(shortcut, int(self._convolution.out_channels))
+        output_channels = int(self._convolution.out_channels)
+        raw_shortcut = _interpolate_channels(raw_shortcut, output_channels)
+        previous_shortcut = _interpolate_channels(residual_inputs, output_channels)
+        shortcut = self._combine_shortcuts(raw_shortcut, previous_shortcut)
         return self._activation(residual + shortcut)
 
 
 class ResidualLinear(ResidualLayer):
-    """A linear layer with a direct-pass shortcut from the raw input.
+    """A linear layer with a weighted direct-pass shortcut.
 
     The linear layer computes the residual from the previous-layer input.
-    The direct pass has no learnable parameter.
-    Linear interpolation from the flattened raw input size to the output size fits the feature count.
+    The direct pass blends the interpolated raw input and the interpolated previous-layer output.
+    Each direct-pass source has one learnable softmax blend weight.
+    Linear interpolation fits the feature count.
 
     Attributes:
         _linear (torch.nn.Linear): Learnable residual linear layer.
@@ -327,7 +361,7 @@ class ResidualLinear(ResidualLayer):
         self._activation = make_activation(activation_name)
 
     def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
-        """Compute the residual output with the raw-input direct pass added.
+        """Compute the residual output with the blended direct pass added.
 
         Args:
             inputs (torch.Tensor): Input features from the previous layer.
@@ -337,8 +371,11 @@ class ResidualLinear(ResidualLayer):
             torch.Tensor: Output features.
         """
         residual = self._linear(inputs)
+        output_features = int(self._linear.out_features)
         raw_features = raw_inputs.flatten(1)
-        shortcut = _interpolate_features(raw_features, int(self._linear.out_features))
+        raw_shortcut = _interpolate_features(raw_features, output_features)
+        previous_shortcut = _interpolate_features(inputs, output_features)
+        shortcut = self._combine_shortcuts(raw_shortcut, previous_shortcut)
         return self._activation(residual + shortcut)
 
 
@@ -372,7 +409,7 @@ class _RawInputAdapter(nn.Module):
 
 
 class ResidualSequential(nn.Module):
-    """A module sequence whose residual layers use the raw sequence input as the shortcut.
+    """A module sequence whose residual layers blend the raw sequence input into the shortcut.
 
     Attributes:
         layers (torch.nn.ModuleList): Wrapped sequence layers.

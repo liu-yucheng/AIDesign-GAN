@@ -331,7 +331,7 @@ class TrainContext(_Context):
     def setup_acceleration(self, dataset_path=None, model_path=None, cconfig=None, mconfig=None):
         """Sets up the acceleration mode with the given args.
 
-        Set up the PyTorch acceleration settings and self.acceleration_mode.
+        Set up the PyTorch acceleration settings and self.aggressive_acceleration.
 
         Args:
             dataset_path: an optional dataset path
@@ -432,7 +432,7 @@ class TrainContext(_Context):
         valid_indices = indices_to_use[valid_start:valid_end]
         valid_set = _Subset(dataset, valid_indices)
 
-        aggressive = accelerations.is_aggressive_mode(self.acceleration_mode)
+        aggressive = accelerations.verify_acceleration(self.aggressive_acceleration)
         pin_memory = bool(aggressive and self.hw.device is not None and self.hw.device.type == "cuda")
         loader_options = {}
 
@@ -503,14 +503,14 @@ class TrainContext(_Context):
             disc_config,
             self.hw.device,
             self.hw.gpu_count,
-            acceleration_mode=self.acceleration_mode,
+            aggressive_acceleration=self.aggressive_acceleration,
         )
         gen = _GenModeler(
             model_path,
             gen_config,
             self.hw.device,
             self.hw.gpu_count,
-            acceleration_mode=self.acceleration_mode,
+            aggressive_acceleration=self.aggressive_acceleration,
         )
 
         self.mods.d = disc

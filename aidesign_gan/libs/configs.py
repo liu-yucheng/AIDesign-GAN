@@ -194,14 +194,14 @@ class CoordsConfig(Config):
         cls._verify_int_nonable(train, "manual_seed")
         cls._verify_int_ge_0(train, "gpu_count")
 
-        acceleration_key = "acceleration_mode"
+        acceleration_key = "aggressive_acceleration"
 
         if acceleration_key not in train:
-            train[acceleration_key] = accelerations.DEFAULT_MODE
+            train[acceleration_key] = accelerations.DEFAULT_AGGRESSIVE_ACCELERATION
         # end if
 
-        cls._verify_str(train, acceleration_key)
-        train[acceleration_key] = accelerations.verify_mode(train[acceleration_key])
+        cls._verify_bool(train, acceleration_key)
+        train[acceleration_key] = accelerations.verify_acceleration(train[acceleration_key])
 
         iter_count_key = "iter_count"
         iteration_count_key = "iteration_count"

@@ -1,7 +1,7 @@
 # ruff: noqa: F821
 # AIDesign-GAN default generator structure.
 # Residual resize-convolution neural network.
-# The learnable design follows the reference ResNet design exactly.
+# Each residual layer uses a shortcut that preserves the raw input directly.
 
 from torch import nn
 
@@ -20,8 +20,9 @@ output_resize_factor = image_resolution / 32.0
 ResidualConvolution = residual.ResidualConvolution
 ResidualLinear = residual.ResidualLinear
 StaticReshape = residual.StaticReshape
+ResidualSequential = residual.ResidualSequential
 
-self.model = nn.Sequential(
+self.model = ResidualSequential(
     nn.Flatten(),
     ResidualLinear(latent_feature_count, int(round(160 * feature_scale)), activation_name="leaky"),
     ResidualLinear(

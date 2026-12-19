@@ -31,6 +31,11 @@ Configuration item descriptions are listed below.
   - `mode`. Training mode. Type `str`. Values `"new", "resume"`.
   - `algorithm`. Training algorithm. Type `str`. Values `"alt_sgd_algo", "pred_alt_sgd_algo",
     "fair_pred_alt_sgd_algo"`.
+  - `acceleration_mode`. Acceleration mode. Type `str`. Values `"aggressive", "reproducible"`. Defaults to
+    `"aggressive"`. The aggressive mode enables cuDNN benchmarking, TF32, automatic mixed precision, pinned memory,
+    persistent data loader workers, and non-blocking device transfers. The reproducible mode enables deterministic
+    algorithms and disables TF32 to support exact reproducibility. The generation and exportation sessions use this
+    value when their own sections do not have an `acceleration_mode` item.
   - `manual_seed`. Manual random seed. Type `typing.Union[None, int]`.
   - `gpu_count`. Type `int`. Range [0, ).
   - `iter_count`. Iteration count. Each iteration contains multiple epochs. Type `int`. Range [0, ). Compatibility

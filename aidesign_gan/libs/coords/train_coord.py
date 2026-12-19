@@ -86,6 +86,9 @@ class TrainCoord(_Coord):
         self._context.setup_hw()
         self._results.log_hw()
 
+        self._context.setup_acceleration()
+        self._results.log_acceleration()
+
         self._context.setup_data()
         self._results.log_data()
 

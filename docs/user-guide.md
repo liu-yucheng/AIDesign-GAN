@@ -86,6 +86,19 @@ The training configuration selects one of three algorithms:
 
 The default training configuration uses `pred_alt_sgd_algo`.
 
+The training configuration uses the `acceleration_mode` item in `coords_config.json`.
+The default `acceleration_mode` is `"aggressive"`.
+The aggressive mode enables cuDNN benchmarking, TF32, automatic mixed precision on supported CUDA devices, pinned
+memory, persistent data loader workers, and non-blocking device transfers.
+The aggressive mode reduces the training, validation, and testing time as much as possible.
+The aggressive mode does not guarantee exact reproducibility.
+
+Set `acceleration_mode` to `"reproducible"` in the workspace `coords_config.json` file when you need exact
+reproducibility.
+The reproducible mode enables deterministic algorithms, disables TF32, and disables the aggressive data loader
+options.
+Set `manual_seed` to an integer value and record the software versions to reproduce a training result.
+
 The training results include loss plots, training logs, and generated image samples.
 
 # Generation

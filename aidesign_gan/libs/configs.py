@@ -5,7 +5,7 @@
 
 from os import path as ospath
 
-from aidesign_gan.libs import defaults, pack_info, utils
+from aidesign_gan.libs import accelerations, defaults, pack_info, utils
 
 _clamp_float = utils.clamp_float
 _join = ospath.join
@@ -193,6 +193,15 @@ class CoordsConfig(Config):
         cls._verify_str(train, "algorithm")
         cls._verify_int_nonable(train, "manual_seed")
         cls._verify_int_ge_0(train, "gpu_count")
+
+        acceleration_key = "acceleration_mode"
+
+        if acceleration_key not in train:
+            train[acceleration_key] = accelerations.DEFAULT_MODE
+        # end if
+
+        cls._verify_str(train, acceleration_key)
+        train[acceleration_key] = accelerations.verify_mode(train[acceleration_key])
 
         iter_count_key = "iter_count"
         iteration_count_key = "iteration_count"

@@ -174,3 +174,15 @@ class Results:
 
         info = f'PyTorch device: "{c.hw.device}"  GPU count: {c.hw.gpu_count}'
         self.logln(info, debug_level)
+
+    def log_acceleration(self, context=None, debug_level=0):
+        """Logs the acceleration mode info.
+
+        Args:
+            context: optional context
+            debug_level: an optional debug level
+        """
+        c: _Context = self.find_context(context)
+
+        info = f"Acceleration mode: {c.acceleration_mode}"
+        self.logln(info, debug_level)

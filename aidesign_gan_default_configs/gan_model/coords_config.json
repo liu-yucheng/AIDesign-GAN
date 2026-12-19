@@ -2,6 +2,7 @@
     "training": {
         "mode": "resume",
         "algorithm": "pred_alt_sgd_algo",
+        "acceleration_mode": "aggressive",
         "manual_seed": null,
         "gpu_count": 1,
         "iter_count": 1,

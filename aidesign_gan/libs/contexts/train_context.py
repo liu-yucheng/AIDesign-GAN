@@ -11,7 +11,7 @@ import torch
 from torch.utils import data
 from torchvision import datasets, transforms
 
-from aidesign_gan.libs import modelers, utils
+from aidesign_gan.libs import accelerations, modelers, utils
 from aidesign_gan.libs.contexts import context
 
 _BICUBIC = transforms.InterpolationMode.BICUBIC
@@ -328,6 +328,24 @@ class TrainContext(_Context):
 
         self._setup_hw("training", model_path, cconfig, mconfig)
 
+    def setup_acceleration(self, dataset_path=None, model_path=None, cconfig=None, mconfig=None):
+        """Sets up the acceleration mode with the given args.
+
+        Set up the PyTorch acceleration settings and self.acceleration_mode.
+
+        Args:
+            dataset_path: an optional dataset path
+            model_path: an optional model path
+            cconfig: an optional coords config
+            mconfig: an optional modelers config
+        """
+        _ = dataset_path
+        model_path = self.find_model_path(model_path)
+        cconfig = self.find_cconfig(cconfig)
+        mconfig = self.find_mconfig(mconfig)
+
+        self._setup_acceleration("training", model_path, cconfig, mconfig)
+
     def setup_data(self, dataset_path=None, model_path=None, cconfig=None, mconfig=None):
         """Sets up self.data and its attributes with the given args.
 
@@ -414,11 +432,34 @@ class TrainContext(_Context):
         valid_indices = indices_to_use[valid_start:valid_end]
         valid_set = _Subset(dataset, valid_indices)
 
-        train_loader = _DataLoader(train_set, batch_size=batch_size, shuffle=True, num_workers=worker_count)
+        aggressive = accelerations.is_aggressive_mode(self.acceleration_mode)
+        pin_memory = bool(aggressive and self.hw.device is not None and self.hw.device.type == "cuda")
+        loader_options = {}
+
+        if aggressive and worker_count > 0:
+            loader_options["persistent_workers"] = True
+            loader_options["prefetch_factor"] = 2
+        # end if
+
+        train_loader = _DataLoader(
+            train_set,
+            batch_size=batch_size,
+            shuffle=True,
+            num_workers=worker_count,
+            pin_memory=pin_memory,
+            **loader_options,
+        )
         train_size = len(train_set)
         train_batch_count = len(train_loader)
 
-        valid_loader = _DataLoader(valid_set, batch_size=batch_size, shuffle=True, num_workers=worker_count)
+        valid_loader = _DataLoader(
+            valid_set,
+            batch_size=batch_size,
+            shuffle=True,
+            num_workers=worker_count,
+            pin_memory=pin_memory,
+            **loader_options,
+        )
         valid_size = len(valid_set)
         valid_batch_count = len(valid_loader)
 
@@ -457,8 +498,20 @@ class TrainContext(_Context):
         disc_config = mconfig["discriminator"]
         gen_config = mconfig["generator"]
 
-        disc = _DiscModeler(model_path, disc_config, self.hw.device, self.hw.gpu_count)
-        gen = _GenModeler(model_path, gen_config, self.hw.device, self.hw.gpu_count)
+        disc = _DiscModeler(
+            model_path,
+            disc_config,
+            self.hw.device,
+            self.hw.gpu_count,
+            acceleration_mode=self.acceleration_mode,
+        )
+        gen = _GenModeler(
+            model_path,
+            gen_config,
+            self.hw.device,
+            self.hw.gpu_count,
+            acceleration_mode=self.acceleration_mode,
+        )
 
         self.mods.d = disc
         self.mods.g = gen

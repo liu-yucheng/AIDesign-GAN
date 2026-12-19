@@ -84,6 +84,9 @@ class ExportCoord(_Coord):
         self._context.setup_hw()
         self._results.log_hw()
 
+        self._context.setup_acceleration()
+        self._results.log_acceleration()
+
         self._context.setup_the_rest()
         self._results.log_mods()
 

@@ -55,8 +55,9 @@ The application executes the fragment with a `self` object that has the followin
 - `self.config` is the generator or discriminator configuration dictionary.
 - `self.model` is the model attribute that the fragment sets.
 
-The default structure files import `ResidualConvolution`, `ResidualLinear`, and `StaticReshape` from
-`aidesign_gan.libs.modelers.residual`.
+The default structure files import `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`, and `StaticReshape`
+from `aidesign_gan.libs.modelers.residual`.
+The top-level model uses `ResidualSequential` so each residual layer receives the raw model input as its shortcut.
 
 The generator configuration keys are:
 

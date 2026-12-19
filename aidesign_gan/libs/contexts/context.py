@@ -70,8 +70,8 @@ class Context:
         """Random."""
         self.hw = type(self).Hw()
         """Hardware."""
-        self.acceleration_mode = accelerations.DEFAULT_MODE
-        """Acceleration mode."""
+        self.aggressive_acceleration = accelerations.DEFAULT_AGGRESSIVE_ACCELERATION
+        """Aggressive acceleration switch."""
 
         # Explicitly set torch default dtype to float32.
         _torch_set_default_dtype(_float32)
@@ -274,9 +274,9 @@ class Context:
         self.hw.gpu_count = gpu_count
 
     def _setup_acceleration(self, cconfig_key, model_path=None, cconfig=None, mconfig=None):
-        """Sets up the acceleration mode with the given args.
+        """Sets up the aggressive acceleration switch with the given args.
 
-        Set up the PyTorch acceleration settings and self.acceleration_mode.
+        Set up the PyTorch acceleration settings and self.aggressive_acceleration.
 
         Args:
             cconfig_key: coords config subdict key [training | generation | exportation]
@@ -298,14 +298,14 @@ class Context:
             config = cconfig[cconfig_key]
         # end if
 
-        acceleration_key = "acceleration_mode"
+        acceleration_key = "aggressive_acceleration"
 
         if acceleration_key in config:
-            acceleration_mode = config[acceleration_key]
+            aggressive_acceleration = config[acceleration_key]
         elif "training" in cconfig and acceleration_key in cconfig["training"]:
-            acceleration_mode = cconfig["training"][acceleration_key]
+            aggressive_acceleration = cconfig["training"][acceleration_key]
         else:
-            acceleration_mode = accelerations.DEFAULT_MODE
+            aggressive_acceleration = accelerations.DEFAULT_AGGRESSIVE_ACCELERATION
         # end if
 
-        self.acceleration_mode = accelerations.configure_torch(acceleration_mode)
+        self.aggressive_acceleration = accelerations.configure_torch(aggressive_acceleration)

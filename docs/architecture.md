@@ -95,32 +95,41 @@ initialization, parameter noising, and fairness factor parsing.
 # ResNet Resize-Convolution Modules
 
 `aidesign_gan/libs/modelers/residual.py` defines the residual resize-convolution modules.
-The modules extend the reference ResNet design from the AIDesign assignment implementation with raw-input shortcuts.
+The modules extend the reference ResNet design from the AIDesign assignment implementation with weighted direct-pass
+shortcuts.
 
 The public modules are:
 
-- `ResidualConvolution` is a resize-convolution layer with a direct-pass shortcut from the raw sequence input.
-- `ResidualLinear` is a linear layer with a direct-pass shortcut from the raw sequence input.
-- `ResidualSequential` passes the raw sequence input to each residual layer as the shortcut.
+- `ResidualConvolution` is a resize-convolution layer with a weighted direct-pass shortcut.
+- `ResidualLinear` is a linear layer with a weighted direct-pass shortcut.
+- `ResidualSequential` passes the raw sequence input and the previous-layer output to each residual layer.
 - `StaticReshape` reshapes a batched tensor into a fixed trailing shape.
 
 The package exports `ResidualConvolution`, `ResidualLinear`, and `ResidualSequential` from `aidesign_gan.libs.modelers`.
+
+## Direct-Pass Shortcut
+
+Each residual layer has two learnable scalar parameters, `raw_input_weight` and `previous_output_weight`.
+The shortcut uses the softmax of the two weights as blend coefficients.
+The direct pass is the weighted sum of the processed raw input and the processed previous-layer output.
+Both weights start at 0.5, so both parameters are non-zero and the initial blend coefficients are equal.
 
 ## ResidualConvolution
 
 The layer resizes the previous-layer input with bilinear interpolation when `resize_factor` is not 1.0.
 The learnable residual is a 3 by 3 convolution with stride 1 and reflection padding 1.
 The residual branch applies batch normalization and an activation.
-The direct pass takes the raw input of the module sequence and has no learnable parameter.
-The direct pass resizes the raw input spatially and interpolates the channel count linearly to match the output channel
-count.
+The direct pass resizes the raw input and the previous-layer output spatially.
+The direct pass interpolates the channel counts of both shortcut sources linearly to match the output channel count.
+The direct pass blends both shortcut sources with the softmax weights and has no other learnable parameter.
 The layer adds the residual and the direct pass and applies the activation.
 
 ## ResidualLinear
 
 The layer computes a learnable linear residual from the previous-layer input.
-The direct pass takes the flattened raw input of the module sequence and has no learnable parameter.
-The direct pass interpolates the feature count linearly to match the output feature count.
+The direct pass flattens the raw input of the module sequence and interpolates its feature count linearly.
+The direct pass also interpolates the feature count of the previous-layer output linearly.
+The direct pass blends both shortcut sources with the softmax weights and has no other learnable parameter.
 The layer adds the residual and the direct pass and applies the activation.
 
 ## ResidualSequential

@@ -1,8 +1,10 @@
 """Residual resize-convolution neural network modules.
 
-The design follows the residual resize-convolution architecture from the
+The design extends the residual resize-convolution architecture from the
 AIDesign machine-learning assignment code base.
 Every learnable layer has a residual branch and a direct-pass shortcut.
+The direct-pass shortcut comes from the raw input of the module sequence instead of
+the output of the previous layer.
 Bilinear interpolation resizes spatial dimensions, and linear interpolation
 resizes feature counts on the direct-pass shortcut.
 """
@@ -184,14 +186,29 @@ class StaticReshape(nn.Module):
         return inputs.reshape(-1, *self._shape)
 
 
-class ResidualConvolution(nn.Module):
-    """A resize-convolution layer with a direct-pass shortcut.
+class ResidualLayer(nn.Module):
+    """Base class for a residual layer with a direct-pass shortcut from the raw input."""
 
-    The layer resizes the input with bilinear interpolation when the spatial size changes.
+    def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
+        """Compute the residual output with the raw-input direct pass added.
+
+        Args:
+            inputs (torch.Tensor): Input from the previous layer.
+            raw_inputs (torch.Tensor): Raw input of the module sequence.
+
+        Returns:
+            torch.Tensor: Output tensor.
+        """
+        raise NotImplementedError("ResidualLayer.forward must be implemented by a subclass")
+
+
+class ResidualConvolution(ResidualLayer):
+    """A resize-convolution layer with a direct-pass shortcut from the raw input.
+
+    The layer resizes the previous-layer input with bilinear interpolation when the spatial size changes.
     The learnable residual is a 3x3 convolution with stride 1 and reflection padding 1.
     The direct pass has no learnable parameter.
-    Bilinear interpolation fits the spatial size, and linear interpolation between feature channels
-    fits the channel count.
+    The direct pass resizes the raw input spatially and interpolates the feature channels linearly.
 
     Attributes:
         _convolution (torch.nn.Conv2d): Learnable residual convolution.
@@ -240,37 +257,46 @@ class ResidualConvolution(nn.Module):
         self._resize_factor = float(resize_factor)
         self._activation = make_activation(activation_name)
 
-    def forward(self, inputs: Tensor) -> Tensor:
-        """Compute the residual output with the direct pass added.
+    def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
+        """Compute the residual output with the raw-input direct pass added.
 
         Args:
-            inputs (torch.Tensor): Input feature map.
+            inputs (torch.Tensor): Input feature map from the previous layer.
+            raw_inputs (torch.Tensor): Raw input feature map of the module sequence.
 
         Returns:
             torch.Tensor: Output feature map.
         """
-        shortcut = inputs
+        output_height = int(round(inputs.shape[2] * self._resize_factor))
+        output_width = int(round(inputs.shape[3] * self._resize_factor))
+        residual_inputs = inputs
         if self._resize_factor != 1.0:
-            output_height = int(round(inputs.shape[2] * self._resize_factor))
-            output_width = int(round(inputs.shape[3] * self._resize_factor))
-            shortcut = torch.nn.functional.interpolate(
+            residual_inputs = torch.nn.functional.interpolate(
                 inputs,
                 size=(output_height, output_width),
                 mode="bilinear",
                 align_corners=False,
             )
-        padded = self._reflection_padding(shortcut)
+        padded = self._reflection_padding(residual_inputs)
         residual = self._normalization(self._convolution(padded))
-        shortcut = _interpolate_channels(shortcut, self._convolution.out_channels)
+        shortcut = raw_inputs
+        if int(shortcut.shape[2]) != output_height or int(shortcut.shape[3]) != output_width:
+            shortcut = torch.nn.functional.interpolate(
+                shortcut,
+                size=(output_height, output_width),
+                mode="bilinear",
+                align_corners=False,
+            )
+        shortcut = _interpolate_channels(shortcut, int(self._convolution.out_channels))
         return self._activation(residual + shortcut)
 
 
-class ResidualLinear(nn.Module):
-    """A linear layer with a direct-pass shortcut.
+class ResidualLinear(ResidualLayer):
+    """A linear layer with a direct-pass shortcut from the raw input.
 
-    The linear layer computes only the residual.
+    The linear layer computes the residual from the previous-layer input.
     The direct pass has no learnable parameter.
-    Linear interpolation from the input size to the output size fits the feature count.
+    Linear interpolation from the flattened raw input size to the output size fits the feature count.
 
     Attributes:
         _linear (torch.nn.Linear): Learnable residual linear layer.
@@ -300,15 +326,83 @@ class ResidualLinear(nn.Module):
         nn.init.zeros_(self._linear.bias)
         self._activation = make_activation(activation_name)
 
-    def forward(self, inputs: Tensor) -> Tensor:
-        """Compute the residual output with the direct pass added.
+    def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
+        """Compute the residual output with the raw-input direct pass added.
 
         Args:
-            inputs (torch.Tensor): Input features.
+            inputs (torch.Tensor): Input features from the previous layer.
+            raw_inputs (torch.Tensor): Raw input of the module sequence.
 
         Returns:
             torch.Tensor: Output features.
         """
         residual = self._linear(inputs)
-        shortcut = _interpolate_features(inputs, self._linear.out_features)
+        raw_features = raw_inputs.flatten(1)
+        shortcut = _interpolate_features(raw_features, int(self._linear.out_features))
         return self._activation(residual + shortcut)
+
+
+class _RawInputAdapter(nn.Module):
+    """Adapt a module that takes one input to the residual layer interface.
+
+    Attributes:
+        module (torch.nn.Module): Wrapped module.
+    """
+
+    def __init__(self, module: nn.Module) -> None:
+        """Initialize the adapter.
+
+        Args:
+            module (torch.nn.Module): Module to wrap.
+        """
+        super().__init__()
+        self.module = module
+
+    def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
+        """Forward the inputs through the wrapped module.
+
+        Args:
+            inputs (torch.Tensor): Input tensor for the wrapped module.
+            raw_inputs (torch.Tensor): Raw input of the module sequence.
+
+        Returns:
+            torch.Tensor: Output tensor.
+        """
+        return self.module(inputs)
+
+
+class ResidualSequential(nn.Module):
+    """A module sequence whose residual layers use the raw sequence input as the shortcut.
+
+    Attributes:
+        layers (torch.nn.ModuleList): Wrapped sequence layers.
+    """
+
+    def __init__(self, *modules: nn.Module) -> None:
+        """Initialize the sequence.
+
+        Args:
+            *modules (torch.nn.Module): Modules in sequence order.
+        """
+        super().__init__()
+        wrapped_layers: list[nn.Module] = []
+        for module in modules:
+            if isinstance(module, ResidualLayer):
+                wrapped_layers.append(module)
+            else:
+                wrapped_layers.append(_RawInputAdapter(module))
+        self.layers = nn.ModuleList(wrapped_layers)
+
+    def forward(self, inputs: Tensor) -> Tensor:
+        """Forward the raw input through each layer in sequence.
+
+        Args:
+            inputs (torch.Tensor): Raw input of the module sequence.
+
+        Returns:
+            torch.Tensor: Output tensor of the last layer.
+        """
+        raw_inputs = inputs
+        for layer in self.layers:
+            inputs = layer(inputs, raw_inputs)
+        return inputs

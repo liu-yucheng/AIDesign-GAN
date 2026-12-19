@@ -89,12 +89,13 @@ welcome:
 
 # Default Neural Network Design
 
-The default generator and discriminator use a ResNet resize-convolution design.
+The default generator and discriminator use a ResNet resize-convolution design with raw-input shortcuts.
 
-The design comes from the reference assignment implementation and provides the following library modules:
+The design extends the reference assignment implementation and provides the following library modules:
 
-- `ResidualConvolution` is a resize-convolution layer with a direct-pass shortcut.
-- `ResidualLinear` is a linear layer with a direct-pass shortcut.
+- `ResidualConvolution` is a resize-convolution layer with a direct-pass shortcut from the raw sequence input.
+- `ResidualLinear` is a linear layer with a direct-pass shortcut from the raw sequence input.
+- `ResidualSequential` passes the raw sequence input to each residual layer as the shortcut.
 - `StaticReshape` reshapes a batched tensor into a fixed trailing shape.
 
 The default generator maps a `32 x 2 x 2` noise tensor to a `3 x 64 x 64` image.

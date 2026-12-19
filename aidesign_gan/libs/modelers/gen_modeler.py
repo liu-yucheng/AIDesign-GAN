@@ -14,7 +14,7 @@ from os import path as ospath
 import torch
 from torch import nn
 
-from aidesign_gan.libs import structs
+from aidesign_gan.libs import accelerations, structs
 from aidesign_gan.libs.modelers import _helpers, modeler
 
 # Aliases
@@ -24,9 +24,9 @@ _find_batch_means = _helpers.find_batch_means
 _GenStruct = structs.GenStruct
 _join = ospath.join
 _logit = torch.logit
+_inference_mode = torch.inference_mode
 _Modeler = modeler.Modeler
 _Module = nn.Module
-_no_grad = torch.no_grad
 _paral_model = _helpers.paral_model
 _prep_batch_and_labels = _helpers.prep_batch_and_labels
 _Tensor = torch.Tensor
@@ -38,7 +38,9 @@ _torch_randn = torch.randn
 class GenModeler(_Modeler):
     """Generator modeler."""
 
-    def __init__(self, model_path, config, device, gpu_count, train=True):
+    def __init__(
+        self, model_path, config, device, gpu_count, train=True, acceleration_mode=accelerations.DEFAULT_MODE
+    ):
         """Initialize the instance with the given arguments.
 
         Args:
@@ -51,8 +53,9 @@ class GenModeler(_Modeler):
                 >= 1 means some GPUs available.
             train: Training mode flag.
                 Controls whether to setup the optimizer.
+            acceleration_mode: an optional acceleration mode
         """
-        super().__init__(model_path, config, device, gpu_count)
+        super().__init__(model_path, config, device, gpu_count, acceleration_mode=acceleration_mode)
 
         # Setup self.model
 
@@ -145,16 +148,18 @@ class GenModeler(_Modeler):
         self.model.train(True)
         d_model.train(True)
 
-        noises = noises.to(self.device)
-        batch = self.model(noises)
-        batch: _Tensor = batch.float()
+        with self.autocast():
+            noises = noises.to(self.device, non_blocking=self.non_blocking)
+            batch = self.model(noises)
+            batch: _Tensor = batch.float()
 
-        batch, labels = _prep_batch_and_labels(batch, label, self.device)
-        output = d_model(batch)
-        output = _find_batch_means(output)
-        output: _Tensor = output.view(-1)
+            batch, labels = _prep_batch_and_labels(batch, label, self.device, self.non_blocking)
+            output = d_model(batch)
+            output = _find_batch_means(output)
+            output: _Tensor = output.view(-1)
+        # end with
+
         output = output.float()
-
         loss: _Tensor = self.bce_loss(output, labels)
         loss.backward()
 
@@ -214,16 +219,18 @@ class GenModeler(_Modeler):
         self.model.zero_grad()
         self.optim.zero_grad()
 
-        noises = noises.to(self.device)
-        batch = self.model(noises)
-        batch: _Tensor = batch.float()
+        with self.autocast():
+            noises = noises.to(self.device, non_blocking=self.non_blocking)
+            batch = self.model(noises)
+            batch: _Tensor = batch.float()
 
-        batch, labels = _prep_batch_and_labels(batch, label, self.device)
-        output = d_model(batch)
-        output = _find_batch_means(output)
-        output: _Tensor = output.view(-1)
+            batch, labels = _prep_batch_and_labels(batch, label, self.device, self.non_blocking)
+            output = d_model(batch)
+            output = _find_batch_means(output)
+            output: _Tensor = output.view(-1)
+        # end with
+
         output = output.float()
-
         loss: _Tensor = self.bce_loss(output, labels)
         loss.backward()
         self.optim.step()
@@ -423,24 +430,26 @@ class GenModeler(_Modeler):
         self.model.train(True)
         d_model.train(True)
 
-        # Forward pass the real batch
-        real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device)
-        dxs2 = d_model(real_data)
-        dxs2 = _find_batch_means(dxs2)
-        dxs2: _Tensor = dxs2.view(-1)
-        dxs2 = dxs2.float()
-        # -
+        with self.autocast():
+            # Forward pass the real batch
+            real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device, self.non_blocking)
+            dxs2 = d_model(real_data)
+            dxs2 = _find_batch_means(dxs2)
+            dxs2: _Tensor = dxs2.view(-1)
+            dxs2 = dxs2.float()
+            # -
 
-        # Forward pass the fake batch
-        fake_noises = fake_noises.to(self.device)
-        fake_batch = self.model(fake_noises)
-        fake_batch: _Tensor = fake_batch.float()
-        fake_batch, fake_labels = _prep_batch_and_labels(fake_batch, fake_label, self.device)
-        dgzs2 = d_model(fake_batch)
-        dgzs2 = _find_batch_means(dgzs2)
-        dgzs2: _Tensor = dgzs2.view(-1)
-        dgzs2 = dgzs2.float()
-        # -
+            # Forward pass the fake batch
+            fake_noises = fake_noises.to(self.device, non_blocking=self.non_blocking)
+            fake_batch = self.model(fake_noises)
+            fake_batch: _Tensor = fake_batch.float()
+            fake_batch, fake_labels = _prep_batch_and_labels(fake_batch, fake_label, self.device, self.non_blocking)
+            dgzs2 = d_model(fake_batch)
+            dgzs2 = _find_batch_means(dgzs2)
+            dgzs2: _Tensor = dgzs2.view(-1)
+            dgzs2 = dgzs2.float()
+            # -
+        # end with
 
         # Find and backward propagate the classic and cluster losses
         lgr, lgf, lgcr, lgcf, lg = self._find_fair_losses(real_labels, fake_labels, dxs2, dgzs2)
@@ -509,17 +518,17 @@ class GenModeler(_Modeler):
         self.model.train(False)
         d_model.train(False)
 
-        noises = noises.to(self.device)
-
-        with _no_grad():
+        with self.autocast(), _inference_mode():
+            noises = noises.to(self.device, non_blocking=self.non_blocking)
             batch = self.model(noises)
             batch: _Tensor = batch.detach()
+        # end with
 
         batch = batch.float()
 
-        batch, labels = _prep_batch_and_labels(batch, label, self.device)
+        batch, labels = _prep_batch_and_labels(batch, label, self.device, self.non_blocking)
 
-        with _no_grad():
+        with self.autocast(), _inference_mode():
             output = d_model(batch)
             output = _find_batch_means(output)
             output: _Tensor = output.detach().view(-1)
@@ -615,9 +624,9 @@ class GenModeler(_Modeler):
 
         # Forward pass the real batch
 
-        real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device)
+        real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device, self.non_blocking)
 
-        with _no_grad():
+        with self.autocast(), _inference_mode():
             dxs2 = d_model(real_data)
             dxs2 = _find_batch_means(dxs2)
             dxs2: _Tensor = dxs2.detach().view(-1)
@@ -628,16 +637,16 @@ class GenModeler(_Modeler):
         # End
         # Forward pass the fake batch
 
-        fake_noises = fake_noises.to(self.device)
-
-        with _no_grad():
+        with self.autocast(), _inference_mode():
+            fake_noises = fake_noises.to(self.device, non_blocking=self.non_blocking)
             fake_batch = self.model(fake_noises)
             fake_batch: _Tensor = fake_batch.detach()
+        # end with
 
         fake_batch = fake_batch.float()
-        fake_batch, fake_labels = _prep_batch_and_labels(fake_batch, fake_label, self.device)
+        fake_batch, fake_labels = _prep_batch_and_labels(fake_batch, fake_label, self.device, self.non_blocking)
 
-        with _no_grad():
+        with self.autocast(), _inference_mode():
             dgzs2 = d_model(fake_batch)
             dgzs2 = _find_batch_means(dgzs2)
             dgzs2: _Tensor = dgzs2.detach().view(-1)
@@ -697,9 +706,8 @@ class GenModeler(_Modeler):
         model_training = self.model.training
         self.model.train(False)
 
-        noises = noises.to(self.device)
-
-        with _no_grad():
+        with self.autocast(), _inference_mode():
+            noises = noises.to(self.device, non_blocking=self.non_blocking)
             output = self.model(noises)
             output: _Tensor = output.detach()
         # end with

@@ -9,7 +9,7 @@ import typing
 import numpy
 import torch
 
-from aidesign_gan.libs import configs, utils
+from aidesign_gan.libs import accelerations, configs, utils
 
 _CoordsConfig = configs.CoordsConfig
 _DotDict = utils.DotDict
@@ -70,6 +70,8 @@ class Context:
         """Random."""
         self.hw = type(self).Hw()
         """Hardware."""
+        self.acceleration_mode = accelerations.DEFAULT_MODE
+        """Acceleration mode."""
 
         # Explicitly set torch default dtype to float32.
         _torch_set_default_dtype(_float32)
@@ -270,3 +272,40 @@ class Context:
 
         self.hw.device = device
         self.hw.gpu_count = gpu_count
+
+    def _setup_acceleration(self, cconfig_key, model_path=None, cconfig=None, mconfig=None):
+        """Sets up the acceleration mode with the given args.
+
+        Set up the PyTorch acceleration settings and self.acceleration_mode.
+
+        Args:
+            cconfig_key: coords config subdict key [training | generation | exportation]
+            model_path: an optional model path
+            cconfig: an optional coords config
+            mconfig: an optional modelers config
+        """
+        cconfig_key = str(cconfig_key)
+        _ = model_path
+        cconfig = self.find_cconfig(cconfig)
+        _ = mconfig
+
+        use_dc_config = cconfig_key not in cconfig and cconfig_key != "training" and cconfig_key != "generation"
+
+        if use_dc_config:
+            dc_config = _CoordsConfig.load_default()
+            config = dc_config[cconfig_key]
+        else:
+            config = cconfig[cconfig_key]
+        # end if
+
+        acceleration_key = "acceleration_mode"
+
+        if acceleration_key in config:
+            acceleration_mode = config[acceleration_key]
+        elif "training" in cconfig and acceleration_key in cconfig["training"]:
+            acceleration_mode = cconfig["training"][acceleration_key]
+        else:
+            acceleration_mode = accelerations.DEFAULT_MODE
+        # end if
+
+        self.acceleration_mode = accelerations.configure_torch(acceleration_mode)

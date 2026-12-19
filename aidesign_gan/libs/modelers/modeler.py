@@ -9,6 +9,7 @@ from os import path as ospath
 import torch
 from torch import nn, optim
 
+from aidesign_gan.libs import accelerations
 from aidesign_gan.libs import optims as libs_optims
 from aidesign_gan.libs.modelers import _helpers
 
@@ -40,7 +41,7 @@ _Union = typing.Union
 class Modeler:
     """Modeler base class."""
 
-    def __init__(self, model_path, config, device, gpu_count):
+    def __init__(self, model_path, config, device, gpu_count, acceleration_mode=accelerations.DEFAULT_MODE):
         """Initialize the instance with the given arguments.
 
         Args:
@@ -51,6 +52,7 @@ class Modeler:
             gpu_count: Number of GPUs to use.
                 0 means no GPU available.
                 >= 1 means some GPUs available.
+            acceleration_mode: an optional acceleration mode
         """
         self.model_path = model_path
         """Model path."""
@@ -60,6 +62,16 @@ class Modeler:
         """Device to use, will be the GPUs if they are available."""
         self.gpu_count = gpu_count
         """Number of GPUs to use, >= 1 if GPUs are available."""
+        self.acceleration_mode = accelerations.verify_mode(acceleration_mode)
+        """Acceleration mode."""
+        self.amp_dtype = accelerations.find_amp_dtype(self.acceleration_mode, self.device)
+        """Automatic mixed precision data type or None when disabled."""
+        self.non_blocking = bool(
+            accelerations.is_aggressive_mode(self.acceleration_mode)
+            and self.device is not None
+            and self.device.type == "cuda"
+        )
+        """Whether to use non-blocking host-to-device transfers."""
 
         self.bce_loss = _BCELoss()
         """Binary cross entropy loss function."""
@@ -186,6 +198,15 @@ class Modeler:
 
         _save_torch_script(self.model, script_loc, self.input_shape, self.torch_cpu, self.device)
         _save_onnx(self.model, onnx_loc, self.input_shape, self.torch_cpu, self.device)
+
+    def autocast(self):
+        """Creates the automatic mixed precision context for this modeler.
+
+        Returns:
+            result: a torch.autocast context or a null context
+        """
+        result = accelerations.create_autocast_context(self.amp_dtype)
+        return result
 
     def clear_grads(self):
         """Clears the gradients by calling the zero_grad function of self.model and self.optim."""

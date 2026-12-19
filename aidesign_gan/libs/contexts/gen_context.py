@@ -89,6 +89,22 @@ class GenContext(_Context):
 
         self._setup_hw("generation", model_path, cconfig, mconfig)
 
+    def setup_acceleration(self, model_path=None, cconfig=None, mconfig=None):
+        """Sets up the acceleration mode with the given args.
+
+        Set up the PyTorch acceleration settings and self.acceleration_mode.
+
+        Args:
+            model_path: an optional model path
+            cconfig: an optional coords config
+            mconfig: an optional modelers config
+        """
+        model_path = self.find_model_path(model_path)
+        cconfig = self.find_cconfig(cconfig)
+        mconfig = self.find_mconfig(mconfig)
+
+        self._setup_acceleration("generation", model_path, cconfig, mconfig)
+
     def setup_the_rest(self, model_path=None, cconfig=None, mconfig=None):
         """Sets up the rest of the context.
 
@@ -111,7 +127,14 @@ class GenContext(_Context):
 
         # Setup self.g
         config = mconfig["generator"]
-        self.g = _GenModeler(model_path, config, self.hw.device, self.hw.gpu_count, train=False)
+        self.g = _GenModeler(
+            model_path,
+            config,
+            self.hw.device,
+            self.hw.gpu_count,
+            train=False,
+            acceleration_mode=self.acceleration_mode,
+        )
         self.g.load()
 
         # Setup self.images

@@ -550,13 +550,14 @@ def find_params_noising_func(config=None):
     return result_func
 
 
-def prep_batch_and_labels(batch, label, device):
+def prep_batch_and_labels(batch, label, device, non_blocking=False):
     """Prepares batch and labels with the given args.
 
     Args:
         batch: a batch
         label: a target label
         device: a device to use
+        non_blocking: whether to use a non-blocking host-to-device transfer
 
     Returns:
         result: a tuple that contains the following items
@@ -566,8 +567,9 @@ def prep_batch_and_labels(batch, label, device):
     batch: _Tensor = batch
     label = float(label)
     device: _torch_device = device
+    non_blocking = bool(non_blocking)
 
-    batch = batch.to(device)
+    batch = batch.to(device, non_blocking=non_blocking)
     label_size = (batch.size()[0],)
     labels = _torch_full(label_size, label, dtype=torch.float, device=device)
 

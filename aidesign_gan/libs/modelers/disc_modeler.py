@@ -14,7 +14,7 @@ from os import path as ospath
 import torch
 from torch import nn
 
-from aidesign_gan.libs import structs
+from aidesign_gan.libs import accelerations, structs
 from aidesign_gan.libs.modelers import _helpers, modeler
 
 # Aliases
@@ -24,9 +24,9 @@ _find_fairness_factors = _helpers.find_fairness_factors
 _find_batch_means = _helpers.find_batch_means
 _join = ospath.join
 _logit = torch.logit
+_inference_mode = torch.inference_mode
 _Modeler = modeler.Modeler
 _Module = nn.Module
-_no_grad = torch.no_grad
 _paral_model = _helpers.paral_model
 _prep_batch_and_labels = _helpers.prep_batch_and_labels
 _Tensor = torch.Tensor
@@ -37,7 +37,9 @@ _Tensor = torch.Tensor
 class DiscModeler(_Modeler):
     """Discriminator modeler."""
 
-    def __init__(self, model_path, config, device, gpu_count, train=True):
+    def __init__(
+        self, model_path, config, device, gpu_count, train=True, acceleration_mode=accelerations.DEFAULT_MODE
+    ):
         """Initialize the instance with the given arguments.
 
         Args:
@@ -50,8 +52,9 @@ class DiscModeler(_Modeler):
                 >= 1 means some GPUs available.
             train: Training mode flag.
                 Controls whether to setup the optimizer.
+            acceleration_mode: an optional acceleration mode
         """
-        super().__init__(model_path, config, device, gpu_count)
+        super().__init__(model_path, config, device, gpu_count, acceleration_mode=acceleration_mode)
 
         # Setup self.model
 
@@ -114,12 +117,14 @@ class DiscModeler(_Modeler):
         model_training = self.model.training
         self.model.train(True)
 
-        data, labels = _prep_batch_and_labels(data, label, self.device)
-        output = self.model(data)
-        output = _find_batch_means(output)
-        output: _Tensor = output.view(-1)
-        output = output.float()
+        with self.autocast():
+            data, labels = _prep_batch_and_labels(data, label, self.device, self.non_blocking)
+            output = self.model(data)
+            output = _find_batch_means(output)
+            output: _Tensor = output.view(-1)
+        # end with
 
+        output = output.float()
         loss: _Tensor = self.bce_loss(output, labels)
         loss.backward()
 
@@ -167,12 +172,14 @@ class DiscModeler(_Modeler):
         self.model.zero_grad()
         self.optim.zero_grad()
 
-        data, labels = _prep_batch_and_labels(data, label, self.device)
-        output = self.model(data)
-        output = _find_batch_means(output)
-        output: _Tensor = output.view(-1)
-        output = output.float()
+        with self.autocast():
+            data, labels = _prep_batch_and_labels(data, label, self.device, self.non_blocking)
+            output = self.model(data)
+            output = _find_batch_means(output)
+            output: _Tensor = output.view(-1)
+        # end with
 
+        output = output.float()
         loss: _Tensor = self.bce_loss(output, labels)
         loss.backward()
         self.optim.step()
@@ -372,24 +379,26 @@ class DiscModeler(_Modeler):
         self.model.train(True)
         g_model.train(True)
 
-        # Forward pass the real batch
-        real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device)
-        dxs = self.model(real_data)
-        dxs = _find_batch_means(dxs)
-        dxs: _Tensor = dxs.view(-1)
-        dxs = dxs.float()
-        # -
+        with self.autocast():
+            # Forward pass the real batch
+            real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device, self.non_blocking)
+            dxs = self.model(real_data)
+            dxs = _find_batch_means(dxs)
+            dxs: _Tensor = dxs.view(-1)
+            dxs = dxs.float()
+            # -
 
-        # Forward pass the fake batch
-        fake_noises = fake_noises.to(self.device)
-        fake_batch: _Tensor = g_model(fake_noises)
-        fake_batch = fake_batch.float()
-        fake_batch, fake_labels = _prep_batch_and_labels(fake_batch, fake_label, self.device)
-        dgzs = self.model(fake_batch)
-        dgzs = _find_batch_means(dgzs)
-        dgzs: _Tensor = dgzs.view(-1)
-        dgzs = dgzs.float()
-        # -
+            # Forward pass the fake batch
+            fake_noises = fake_noises.to(self.device, non_blocking=self.non_blocking)
+            fake_batch: _Tensor = g_model(fake_noises)
+            fake_batch = fake_batch.float()
+            fake_batch, fake_labels = _prep_batch_and_labels(fake_batch, fake_label, self.device, self.non_blocking)
+            dgzs = self.model(fake_batch)
+            dgzs = _find_batch_means(dgzs)
+            dgzs: _Tensor = dgzs.view(-1)
+            dgzs = dgzs.float()
+            # -
+        # end with
 
         # Find and backward propagate the classic and cluster losses
         ldr, ldf, ldcr, ldcf, ld = self._find_fair_losses(real_labels, fake_labels, dxs, dgzs)
@@ -440,12 +449,14 @@ class DiscModeler(_Modeler):
         model_training = self.model.training
         self.model.train(False)
 
-        data, labels = _prep_batch_and_labels(data, label, self.device)
+        with _inference_mode():
+            data, labels = _prep_batch_and_labels(data, label, self.device, self.non_blocking)
 
-        with _no_grad():
-            output = self.model(data)
-            output = _find_batch_means(output)
-            output: _Tensor = output.detach().view(-1)
+            with self.autocast():
+                output = self.model(data)
+                output = _find_batch_means(output)
+                output: _Tensor = output.detach().view(-1)
+            # end with
         # end with
 
         output = output.float()
@@ -538,9 +549,9 @@ class DiscModeler(_Modeler):
 
         # Forward pass the real batch
 
-        real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device)
+        real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device, self.non_blocking)
 
-        with _no_grad():
+        with self.autocast(), _inference_mode():
             dxs = self.model(real_data)
             dxs = _find_batch_means(dxs)
             dxs: _Tensor = dxs.detach().view(-1)
@@ -548,19 +559,22 @@ class DiscModeler(_Modeler):
 
         dxs = dxs.float()
 
-        fake_noises = fake_noises.to(self.device)
+        with _inference_mode():
+            fake_noises = fake_noises.to(self.device, non_blocking=self.non_blocking)
 
-        with _no_grad():
-            fake_batch = g_model(fake_noises)
-            fake_batch: _Tensor = fake_batch.detach()
+            with self.autocast():
+                fake_batch = g_model(fake_noises)
+                fake_batch: _Tensor = fake_batch.detach()
+            # end with
+        # end with
 
         # End
         # Forward pass the fake batch
 
         fake_batch = fake_batch.float()
-        fake_batch, fake_labels = _prep_batch_and_labels(fake_batch, fake_label, self.device)
+        fake_batch, fake_labels = _prep_batch_and_labels(fake_batch, fake_label, self.device, self.non_blocking)
 
-        with _no_grad():
+        with self.autocast(), _inference_mode():
             dgzs = self.model(fake_batch)
             dgzs = _find_batch_means(dgzs)
             dgzs: _Tensor = dgzs.detach().view(-1)
@@ -612,12 +626,12 @@ class DiscModeler(_Modeler):
         model_training = self.model.training
         self.model.train(False)
 
-        data = data.to(self.device)
-
-        with _no_grad():
+        with self.autocast(), _inference_mode():
+            data = data.to(self.device, non_blocking=self.non_blocking)
             output = self.model(data)
             output = _find_batch_means(output)
             output: _Tensor = output.detach().view(-1)
+        # end with
 
         output = output.float()
 

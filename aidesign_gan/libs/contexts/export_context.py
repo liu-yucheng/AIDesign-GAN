@@ -112,6 +112,22 @@ class ExportContext(_Context):
 
         self._setup_hw("exportation", model_path, cconfig, mconfig)
 
+    def setup_acceleration(self, model_path=None, cconfig=None, mconfig=None):
+        """Sets up the acceleration mode with the given args.
+
+        Set up the PyTorch acceleration settings and self.acceleration_mode.
+
+        Args:
+            model_path: an optional model path
+            cconfig: an optional coords config
+            mconfig: an optional modelers config
+        """
+        model_path = self.find_model_path(model_path)
+        cconfig = self.find_cconfig(cconfig)
+        mconfig = self.find_mconfig(mconfig)
+
+        self._setup_acceleration("exportation", model_path, cconfig, mconfig)
+
     def setup_the_rest(self, model_path=None, cconfig=None, mconfig=None):
         """Sets up the rest of the context.
 
@@ -135,11 +151,25 @@ class ExportContext(_Context):
         # Setup self.mods
 
         disc_mconfig = mconfig["discriminator"]
-        self.mods.d = _DiscModeler(model_path, disc_mconfig, self.hw.device, self.hw.gpu_count, train=False)
+        self.mods.d = _DiscModeler(
+            model_path,
+            disc_mconfig,
+            self.hw.device,
+            self.hw.gpu_count,
+            train=False,
+            acceleration_mode=self.acceleration_mode,
+        )
         self.mods.d.load()
 
         gen_mconfig = mconfig["generator"]
-        self.mods.g = _GenModeler(model_path, gen_mconfig, self.hw.device, self.hw.gpu_count, train=False)
+        self.mods.g = _GenModeler(
+            model_path,
+            gen_mconfig,
+            self.hw.device,
+            self.hw.gpu_count,
+            train=False,
+            acceleration_mode=self.acceleration_mode,
+        )
         self.mods.g.load()
 
         # End

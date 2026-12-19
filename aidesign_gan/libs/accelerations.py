@@ -20,70 +20,41 @@ _nullcontext = contextlib.nullcontext
 _set_float32_matmul_precision = torch.set_float32_matmul_precision
 _use_deterministic_algorithms = torch.use_deterministic_algorithms
 
-AGGRESSIVE_MODE = "aggressive"
-"""Acceleration mode that uses every available speed optimization."""
-REPRODUCIBLE_MODE = "reproducible"
-"""Acceleration mode that favors exact reproducibility over speed."""
-VALID_MODES = (AGGRESSIVE_MODE, REPRODUCIBLE_MODE)
-"""Acceleration modes that the application accepts."""
-DEFAULT_MODE = AGGRESSIVE_MODE
-"""Default acceleration mode."""
+DEFAULT_AGGRESSIVE_ACCELERATION = True
+"""Default aggressive acceleration switch."""
 
 _CUBLAS_WORKSPACE_CONFIG_KEY = "CUBLAS_WORKSPACE_CONFIG"
 _CUBLAS_WORKSPACE_CONFIG_VALUE = ":4096:8"
 
 
-def verify_mode(acceleration_mode):
-    """Verifies an acceleration mode and returns its string form.
+def verify_acceleration(aggressive_acceleration):
+    """Verifies an aggressive acceleration switch and returns its boolean form.
 
     Args:
-        acceleration_mode: an acceleration mode
+        aggressive_acceleration: an aggressive acceleration switch
 
     Returns:
-        result: the verified acceleration mode string
-
-    Raises:
-        ValueError: if acceleration_mode is unknown
+        result: the verified aggressive acceleration switch
     """
-    result = str(acceleration_mode)
-
-    if result not in VALID_MODES:
-        raise ValueError(f"Unknown acceleration mode: {result}")
-
+    result = bool(aggressive_acceleration)
     return result
 
 
-def is_aggressive_mode(acceleration_mode):
-    """Finds whether the given acceleration mode is aggressive.
-
-    Args:
-        acceleration_mode: an acceleration mode
-
-    Returns:
-        result: whether the mode is aggressive
-    """
-    result = verify_mode(acceleration_mode) == AGGRESSIVE_MODE
-    return result
-
-
-def configure_torch(acceleration_mode):
+def configure_torch(aggressive_acceleration):
     """Configures the PyTorch global acceleration settings.
 
-    Aggressive mode enables cuDNN benchmarking, TF32, and non-deterministic kernels.
-    Reproducible mode enables deterministic algorithms and disables TF32.
+    The aggressive acceleration enables cuDNN benchmarking, TF32, and non-deterministic kernels.
+    The reproducible mode enables deterministic algorithms and disables TF32.
 
     Args:
-        acceleration_mode: an acceleration mode
+        aggressive_acceleration: an aggressive acceleration switch
 
     Returns:
-        result: the verified acceleration mode string
-
-    Raises:
-        ValueError: if acceleration_mode is unknown
+        result: the verified aggressive acceleration switch
     """
-    result = verify_mode(acceleration_mode)
+    result = verify_acceleration(aggressive_acceleration)
 
-    if result == AGGRESSIVE_MODE:
+    if result:
         os.environ.pop(_CUBLAS_WORKSPACE_CONFIG_KEY, None)
 
         _use_deterministic_algorithms(False)
@@ -92,7 +63,7 @@ def configure_torch(acceleration_mode):
         _cudnn.allow_tf32 = True
         _matmul.allow_tf32 = True
         _set_float32_matmul_precision("high")
-    else:  # elif result == REPRODUCIBLE_MODE:
+    else:  # elif not result:
         os.environ[_CUBLAS_WORKSPACE_CONFIG_KEY] = _CUBLAS_WORKSPACE_CONFIG_VALUE
 
         _use_deterministic_algorithms(True)
@@ -106,21 +77,21 @@ def configure_torch(acceleration_mode):
     return result
 
 
-def find_amp_dtype(acceleration_mode, device):
+def find_amp_dtype(aggressive_acceleration, device):
     """Finds the automatic mixed precision data type for the given arguments.
 
-    Automatic mixed precision uses bfloat16 only in aggressive mode on a CUDA device
+    Automatic mixed precision uses bfloat16 only with aggressive acceleration on a CUDA device
     that supports bfloat16.
 
     Args:
-        acceleration_mode: an acceleration mode
+        aggressive_acceleration: an aggressive acceleration switch
         device: a PyTorch device
 
     Returns:
         result: a PyTorch dtype or None when automatic mixed precision is disabled
     """
     result = None
-    aggressive = is_aggressive_mode(acceleration_mode)
+    aggressive = verify_acceleration(aggressive_acceleration)
 
     if aggressive and device is not None and device.type == "cuda" and _cuda.is_bf16_supported():
         result = torch.bfloat16

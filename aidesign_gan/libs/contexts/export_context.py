@@ -115,7 +115,7 @@ class ExportContext(_Context):
     def setup_acceleration(self, model_path=None, cconfig=None, mconfig=None):
         """Sets up the acceleration mode with the given args.
 
-        Set up the PyTorch acceleration settings and self.acceleration_mode.
+        Set up the PyTorch acceleration settings and self.aggressive_acceleration.
 
         Args:
             model_path: an optional model path
@@ -157,7 +157,7 @@ class ExportContext(_Context):
             self.hw.device,
             self.hw.gpu_count,
             train=False,
-            acceleration_mode=self.acceleration_mode,
+            aggressive_acceleration=self.aggressive_acceleration,
         )
         self.mods.d.load()
 
@@ -168,7 +168,7 @@ class ExportContext(_Context):
             self.hw.device,
             self.hw.gpu_count,
             train=False,
-            acceleration_mode=self.acceleration_mode,
+            aggressive_acceleration=self.aggressive_acceleration,
         )
         self.mods.g.load()
 

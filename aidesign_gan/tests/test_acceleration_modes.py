@@ -18,19 +18,19 @@ _TestCase = unittest.TestCase
 class TestAccelerationConfig(_TestCase):
     """Tests for the acceleration mode configuration."""
 
-    def test_default_mode(self):
-        """Tests that a missing acceleration mode defaults to aggressive."""
+    def test_default_acceleration(self):
+        """Tests that a missing aggressive acceleration switch defaults to true."""
         cconfig = _CoordsConfig.load_default()
-        del cconfig["training"]["acceleration_mode"]
+        del cconfig["training"]["aggressive_acceleration"]
         cconfig = _CoordsConfig.verify(copy.deepcopy(cconfig))
-        self.assertEqual(cconfig["training"]["acceleration_mode"], accelerations.AGGRESSIVE_MODE)
+        self.assertEqual(cconfig["training"]["aggressive_acceleration"], accelerations.DEFAULT_AGGRESSIVE_ACCELERATION)
 
-    def test_invalid_mode(self):
-        """Tests that an unknown acceleration mode is rejected."""
+    def test_reproducible_opt_in(self):
+        """Tests that the reproducible opt-in is kept as false."""
         cconfig = _CoordsConfig.load_default()
-        cconfig["training"]["acceleration_mode"] = "unknown"
-        with self.assertRaises(ValueError):
-            _CoordsConfig.verify(cconfig)
+        cconfig["training"]["aggressive_acceleration"] = False
+        cconfig = _CoordsConfig.verify(cconfig)
+        self.assertFalse(cconfig["training"]["aggressive_acceleration"])
 
 
 class TestAccelerationSettings(_TestCase):
@@ -47,14 +47,14 @@ class TestAccelerationSettings(_TestCase):
         old_cublas_workspace_config = os.environ.get("CUBLAS_WORKSPACE_CONFIG")
 
         try:
-            accelerations.configure_torch(accelerations.AGGRESSIVE_MODE)
+            accelerations.configure_torch(True)
             self.assertTrue(torch.backends.cudnn.benchmark)
             self.assertFalse(torch.backends.cudnn.deterministic)
             self.assertTrue(torch.backends.cudnn.allow_tf32)
             self.assertTrue(torch.backends.cuda.matmul.allow_tf32)
             self.assertFalse(torch.are_deterministic_algorithms_enabled())
 
-            accelerations.configure_torch(accelerations.REPRODUCIBLE_MODE)
+            accelerations.configure_torch(False)
             self.assertFalse(torch.backends.cudnn.benchmark)
             self.assertTrue(torch.backends.cudnn.deterministic)
             self.assertFalse(torch.backends.cudnn.allow_tf32)

@@ -53,8 +53,9 @@ The default app data files are in `aidesign_gan_default_configs/app_data/`.
 
 `aidesign_gan/libs/configs.py` defines and verifies the coordinate configuration and modeler configuration classes.
 
-`aidesign_gan/libs/accelerations.py` configures the PyTorch acceleration settings for the aggressive and reproducible
-acceleration modes. It also selects automatic mixed precision on supported CUDA devices.
+`aidesign_gan/libs/accelerations.py` configures the PyTorch acceleration settings for the aggressive acceleration
+switch. The `true` value targets maximum speed, and the `false` value targets exact reproducibility. It also selects
+automatic mixed precision on supported CUDA devices.
 
 `aidesign_gan/libs/contexts/` holds context objects for training, generation, and export.
 A context object holds the resolved configuration, random seed, hardware device, dataset or noise batches, and

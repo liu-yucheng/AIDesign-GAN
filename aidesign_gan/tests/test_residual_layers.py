@@ -25,6 +25,13 @@ def test_shortcut_weights_initialize_equal_and_nonzero():
         assert torch.all(previous_weight != 0)
 
 
+def test_convolution_uses_reflection_padding_by_default():
+    """Tests that the residual convolution uses reflection padding by default."""
+    layer = _ResidualConvolution(3, 4, activation_name="none")
+    assert layer._convolution.padding == (1, 1)
+    assert layer._convolution.padding_mode == "reflect"
+
+
 def test_convolution_shortcut_blends_raw_and_previous_inputs():
     """Tests that the convolution shortcut blends the raw and previous inputs with softmax weights."""
     layer = _ResidualConvolution(1, 2, activation_name="none")

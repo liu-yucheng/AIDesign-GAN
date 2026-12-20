@@ -64,8 +64,8 @@
         }
     },
     "generator": {
-        "noise_resolution": 2,
-        "noise_channel_count": 32,
+        "noise_resolution": 8,
+        "noise_channel_count": 3,
         "image_resolution": 64,
         "image_channel_count": 3,
         "feature_map_count": 64,

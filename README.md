@@ -103,9 +103,11 @@ The direct pass is `softmax((raw_input_weight, previous_output_weight))[0] * raw
 `softmax((raw_input_weight, previous_output_weight))[1] * previous_output`.
 Both weights initialize to the non-zero equal value 0.5.
 
-The default generator maps a `32 x 2 x 2` noise tensor to a `3 x 64 x 64` image.
+Every residual convolution uses reflection padding by default.
+
+The default generator maps a `3 x 8 x 8` noise tensor to a `3 x 64 x 64` image.
 The default discriminator maps a `3 x 64 x 64` image to a `1 x 1 x 1` label.
-The default configuration keeps the 64 by 64 image resolution and the 2 by 2 noise resolution.
+The default configuration keeps the 64 by 64 image resolution and the 8 by 8 noise resolution with 3 noise channels.
 
 # Features
 

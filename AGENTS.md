@@ -124,7 +124,7 @@ A subagent that writes one of those languages follows that section of the guide.
 - Keep the generator output shape `(batch, image_channel_count, image_resolution, image_resolution)`.
   Keep the discriminator output shape
   `(batch, label_channel_count, label_resolution, label_resolution)`.
-- The default configuration uses a 64 by 64 image resolution and a 2 by 2 noise resolution.
+- The default configuration uses a 64 by 64 image resolution and an 8 by 8 noise resolution with 3 noise channels.
   The ResNet design maps the 32 by 32 core decoder and encoder through a final or initial
   resize convolution when the configuration resolution is 64 by 64.
 - Keep ONNX and TorchScript export working for the default generator and discriminator.

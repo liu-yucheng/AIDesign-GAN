@@ -117,7 +117,8 @@ Both weights start at 0.5, so both parameters are non-zero and the initial blend
 ## ResidualConvolution
 
 The layer resizes the previous-layer input with bilinear interpolation when `resize_factor` is not 1.0.
-The learnable residual is a 3 by 3 convolution with stride 1 and reflection padding 1.
+The learnable residual is a 3 by 3 convolution with stride 1 and padding 1.
+The convolution uses reflection padding by default.
 The residual branch applies batch normalization and an activation.
 The direct pass resizes the raw input and the previous-layer output spatially.
 The direct pass interpolates the channel counts of both shortcut sources linearly to match the output channel count.
@@ -140,7 +141,8 @@ Modules that are not residual layers receive only the previous-layer output.
 
 ## Default Generator
 
-The default generator maps the flattened noise through four `ResidualLinear` layers to a `160 x 4 x 4` feature map.
+The default generator flattens the `3 x 8 x 8` noise input and maps it through four `ResidualLinear` layers to a
+`160 x 4 x 4` feature map.
 It then applies the reference decoder convolution schedule.
 The decoder schedule upsamples from 4 by 4 to 8 by 8, 16 by 16, and 32 by 32.
 A final `ResidualConvolution` resizes the 32 by 32 map to the configured image resolution.

@@ -49,7 +49,7 @@ The test run creates and removes temporary folders in the repository root.
 # Model Structure Checks
 
 The default structures load through `GenModeler` and `DiscModeler`.
-The generator must map a `(batch, 32, 2, 2)` tensor to a `(batch, 3, 64, 64)` tensor.
+The generator must map a `(batch, 3, 8, 8)` tensor to a `(batch, 3, 64, 64)` tensor.
 The discriminator must map a `(batch, 3, 64, 64)` tensor to a `(batch, 1, 1, 1)` label.
 
 The export path uses `torch.jit.script` and `torch.onnx.export`.
@@ -77,6 +77,6 @@ Merge the development updates with `gbu merge-dev-updates`.
 Tag the main branch with `gbu tag-main v<major>.<minor>.<patch>`.
 Push the branches and tags with `gbu push-updates`.
 
-The current major version is 2.3.1.
+The current major version is 2.4.0.
 
 Do not commit `.venv`, app data, or test data.

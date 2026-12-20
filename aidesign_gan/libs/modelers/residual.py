@@ -234,16 +234,15 @@ class ResidualConvolution(ResidualLayer):
     """A resize-convolution layer with a weighted direct-pass shortcut.
 
     The layer resizes the previous-layer input with bilinear interpolation when the spatial size changes.
-    The learnable residual is a 3x3 convolution with stride 1 and reflection padding 1.
+    The learnable residual is a 3x3 convolution with stride 1, padding 1, and reflection padding by default.
     The direct pass blends the resized raw input and the resized previous-layer output.
     Each direct-pass source has one learnable softmax blend weight.
     Bilinear interpolation fits the spatial size, and linear interpolation between feature channels
     fits the channel count.
 
     Attributes:
-        _convolution (torch.nn.Conv2d): Learnable residual convolution.
+        _convolution (torch.nn.Conv2d): Learnable residual convolution with reflection padding by default.
         _normalization (torch.nn.BatchNorm2d): Normalization after the convolution.
-        _reflection_padding (torch.nn.ReflectionPad2d): Reflection padding before the convolution.
         _resize_factor (float): Spatial resize factor for the layer.
         _activation (torch.nn.Module): Activation after the residual sum.
     """
@@ -255,6 +254,7 @@ class ResidualConvolution(ResidualLayer):
         resize_factor: float = 1.0,
         activation_name: str = "relu",
         normalization_scale: float = 0.1,
+        padding_mode: str = "reflect",
     ) -> None:
         """Initialize the resize-convolution layer.
 
@@ -264,6 +264,7 @@ class ResidualConvolution(ResidualLayer):
             resize_factor (float): Spatial resize factor for the layer.
             activation_name (str): Activation after the residual sum.
             normalization_scale (float): Initial scale of the batch-normalization residual.
+            padding_mode (str): Padding mode for the residual convolution. Defaults to `reflect`.
         """
         super().__init__()
         self._convolution = nn.Conv2d(
@@ -271,7 +272,8 @@ class ResidualConvolution(ResidualLayer):
             output_channels,
             kernel_size=3,
             stride=1,
-            padding=0,
+            padding=1,
+            padding_mode=padding_mode,
             bias=False,
         )
         nn.init.kaiming_normal_(
@@ -283,7 +285,6 @@ class ResidualConvolution(ResidualLayer):
         self._normalization = nn.BatchNorm2d(output_channels)
         nn.init.constant_(self._normalization.weight, normalization_scale)
         nn.init.zeros_(self._normalization.bias)
-        self._reflection_padding = nn.ReflectionPad2d(1)
         self._resize_factor = float(resize_factor)
         self._activation = make_activation(activation_name)
 
@@ -307,8 +308,7 @@ class ResidualConvolution(ResidualLayer):
                 mode="bilinear",
                 align_corners=False,
             )
-        padded = self._reflection_padding(residual_inputs)
-        residual = self._normalization(self._convolution(padded))
+        residual = self._normalization(self._convolution(residual_inputs))
         raw_shortcut = raw_inputs
         if int(raw_shortcut.shape[2]) != output_height or int(raw_shortcut.shape[3]) != output_width:
             raw_shortcut = torch.nn.functional.interpolate(

@@ -69,7 +69,7 @@ disc_config_name = "discriminator_config.json"
 """Discriminator config name."""
 gen_config_name = "generator_config.json"
 """Generator config name."""
-gen_preview_name = "generator_preview.jpg"
+gen_preview_name = "generator_preview.png"
 """Generator preview name."""
 
 disc_state_onnx_name = "discriminator_state.onnx"

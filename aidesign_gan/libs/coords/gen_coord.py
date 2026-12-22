@@ -10,7 +10,7 @@ from os import path as ospath
 import torch
 from torchvision import utils as tv_utils
 
-from aidesign_gan.libs import configs, contexts, defaults, results
+from aidesign_gan.libs import configs, contexts, defaults, results, utils
 from aidesign_gan.libs.coords import coord
 
 _ceil = math.ceil
@@ -22,7 +22,7 @@ _join = ospath.join
 _make_grid = tv_utils.make_grid
 _ModelersConfig = configs.ModelersConfig
 _now = datetime.datetime.now
-_save_image = tv_utils.save_image
+_save_image_as_png_max_compression = utils.save_image_as_png_max_compression
 _torch_cat = torch.cat
 
 
@@ -158,13 +158,11 @@ class GenCoord(_Coord):
                 f"{now.microsecond:06}"
             )
 
-            ext_name = "jpg"
+            ext_name = "png"
             name = f"{type_name}-{index_name}-{timestamp}.{ext_name}"
             loc = _join(self._results_path, name)
 
-            # The "quality" parameter is no longer supported by PyTorch 2.1.
-            # _save_image(image, loc, "JPEG", quality=95)
-            _save_image(image, loc, "JPEG")
+            _save_image_as_png_max_compression(image, loc)
         # end for
 
         count = len(c.images.to_save)

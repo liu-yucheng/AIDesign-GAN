@@ -1,6 +1,6 @@
 [project]
 name = "aidesign-gan"
-version = "2.5.0"
+version = "2.5.1"
 description = "AIDesign GAN modeling application."
 readme = "README.md"
 requires-python = ">=3.12"

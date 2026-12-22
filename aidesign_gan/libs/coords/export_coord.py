@@ -10,7 +10,7 @@ from os import path as ospath
 import torch
 from torchvision import utils as tv_utils
 
-from aidesign_gan.libs import configs, contexts, defaults, results
+from aidesign_gan.libs import configs, contexts, defaults, results, utils
 from aidesign_gan.libs.coords import coord
 
 _copy = shutil.copy
@@ -25,7 +25,7 @@ _GenConfig = configs.GenConfig
 _join = ospath.join
 _make_grid = tv_utils.make_grid
 _ModelersConfig = configs.ModelersConfig
-_save_image = tv_utils.save_image
+_save_image_as_png_max_compression = utils.save_image_as_png_max_compression
 _torch_cat = torch.cat
 
 
@@ -200,12 +200,10 @@ class ExportCoord(_Coord):
         r = self._results
         c = self._context
 
-        name = "generator_preview.jpg"
+        name = defaults.gen_preview_name
         loc = _join(self._export_path, name)
 
-        # The "quality" parameter is no longer supported by PyTorch 2.1.
-        # _save_image(c.gen_images.to_save, loc, "JPEG", quality=95)
-        _save_image(c.gen_images.to_save, loc, "JPEG")
+        _save_image_as_png_max_compression(c.gen_images.to_save, loc)
 
         image_count = c.gen_previews.image_count
         info = f"Saved the generator preview grid, which contains {image_count} images"

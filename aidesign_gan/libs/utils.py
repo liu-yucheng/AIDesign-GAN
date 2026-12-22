@@ -19,6 +19,9 @@ import threading
 import typing
 from collections import abc
 
+import torch
+from PIL import Image
+
 # batchlog imports
 # import typing
 
@@ -828,6 +831,20 @@ class DotDict(dict):
         # end for
 
         return result
+
+
+def save_image_as_png_max_compression(image, to_file):
+    """Saves an image tensor to a PNG file with maximum compression.
+
+    Args:
+        image: an image tensor with shape `(3, height, width)` and values in `[0, 1]`
+        to_file: the PNG file location
+    """
+    file_location = str(to_file)
+    pixel_values = image.detach().cpu().float().mul(255.0).add(0.5).clamp(0.0, 255.0).permute(1, 2, 0)
+    pixel_array = pixel_values.to(torch.uint8).numpy()
+    pillow_image = Image.fromarray(pixel_array)
+    pillow_image.save(file_location, format="PNG", compress_level=9, optimize=True)
 
 
 class TimedInput:

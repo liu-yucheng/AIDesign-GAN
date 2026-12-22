@@ -7,5 +7,5 @@
     "struct_name": "generator_struct.py",
     "state_script_name": "model_saves/generator_state_script.pt",
     "state_onnx_name": "model_saves/generator_state.onnx",
-    "preview_name": "generator_preview.jpg"
+    "preview_name": "generator_preview.png"
 }

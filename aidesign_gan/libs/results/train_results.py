@@ -738,7 +738,7 @@ class TrainResults(_Results):
         needs_log = self.find_needs_log(debug_level)
 
         if needs_log:
-            _plt_savefig(loc, dpi=160)
+            _plt_savefig(loc, dpi=160, pil_kwargs={"quality": 95})
 
         _plt_close(fig)
 
@@ -780,7 +780,7 @@ class TrainResults(_Results):
         needs_log = self.find_needs_log(debug_level)
 
         if needs_log:
-            _plt_savefig(loc, dpi=160)
+            _plt_savefig(loc, dpi=160, pil_kwargs={"quality": 95})
 
         _plt_close(fig)
 
@@ -825,7 +825,7 @@ class TrainResults(_Results):
         needs_log = self.find_needs_log(debug_level)
 
         if needs_log:
-            _plt_savefig(loc, dpi=120)
+            _plt_savefig(loc, dpi=120, pil_kwargs={"quality": 95})
 
         _plt_close(fig)
 
@@ -871,7 +871,7 @@ class TrainResults(_Results):
         needs_log = self.find_needs_log(debug_level)
 
         if needs_log:
-            _plt_savefig(loc, dpi=120)
+            _plt_savefig(loc, dpi=120, pil_kwargs={"quality": 95})
 
         _plt_close(fig)
 
@@ -917,7 +917,7 @@ class TrainResults(_Results):
         needs_log = self.find_needs_log(debug_level)
 
         if needs_log:
-            _plt_savefig(loc, dpi=120)
+            _plt_savefig(loc, dpi=120, pil_kwargs={"quality": 95})
 
         _plt_close(fig)
 
@@ -980,7 +980,7 @@ class TrainResults(_Results):
         needs_log = self.find_needs_log(debug_level)
 
         if needs_log:
-            _plt_savefig(loc, dpi=160)
+            _plt_savefig(loc, dpi=160, pil_kwargs={"quality": 95})
 
         _plt_close(fig)
 
@@ -1043,7 +1043,7 @@ class TrainResults(_Results):
         needs_log = self.find_needs_log(debug_level)
 
         if needs_log:
-            _plt_savefig(loc, dpi=160)
+            _plt_savefig(loc, dpi=160, pil_kwargs={"quality": 95})
 
         _plt_close(fig)
 
@@ -1119,7 +1119,7 @@ class TrainResults(_Results):
         needs_log = self.find_needs_log(debug_level)
 
         if needs_log:
-            _plt_savefig(loc, dpi=240)
+            _plt_savefig(loc, dpi=240, pil_kwargs={"quality": 95})
 
         _plt_close(sp_fig)
         _plt_close(fig)

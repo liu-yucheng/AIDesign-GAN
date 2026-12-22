@@ -15,7 +15,7 @@ Texts and images.
 
 This file itself.
 
-## `generator_preview.jpg`
+## `generator_preview.png`
 
 Generator preview.
 

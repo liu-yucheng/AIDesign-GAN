@@ -972,7 +972,7 @@ class TestGANExport(_TestCmd):
             "discriminator_struct.py",
             "format_config.json",
             "generator_config.json",
-            "generator_preview.jpg",
+            "generator_preview.png",
             "generator_struct.py",
         ]
 

@@ -19,6 +19,7 @@ Modeler = modeler.Modeler
 ResidualConvolution = residual.ResidualConvolution
 ResidualLinear = residual.ResidualLinear
 ResidualSequential = residual.ResidualSequential
+WeightedLayerShortcut = residual.WeightedLayerShortcut
 
 load_state_dict = _helpers.load_state_dict
 save_state_dict = _helpers.save_state_dict

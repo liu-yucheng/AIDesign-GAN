@@ -57,8 +57,8 @@ The application executes the fragment with a `self` object that has the followin
 
 The default structure files import `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`, and `StaticReshape`
 from `aidesign_gan.libs.modelers.residual`.
-The top-level model uses `ResidualSequential` so each residual layer blends the raw model input and the
-previous-layer output with two learnable softmax weights.
+The top-level model uses `ResidualSequential` so each residual layer blends the raw model input and all previous
+layer outputs with learnable softmax weights that initialize equal.
 
 The generator configuration keys are:
 

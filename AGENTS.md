@@ -116,11 +116,15 @@ A subagent that writes one of those languages follows that section of the guide.
   The script rewrites the `torch` and `torchvision` entries in `[tool.uv.sources]` and the
   `[[tool.uv.index]]` section for the detected CPU or CUDA configuration.
   After the script runs, run `uv lock` and `uv sync`.
-- The default generator and discriminator structures use the residual resize-convolution
-  neural network design in `aidesign_gan/libs/modelers/residual.py`.
-  The library provides `ResidualConvolution`, `ResidualLinear`, and `StaticReshape`.
+- The default generator and discriminator structures use the weighted layer shortcut residual
+  resize-convolution neural network design in `aidesign_gan/libs/modelers/residual.py`.
+  The library provides `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`,
+  `WeightedLayerShortcut`, and `StaticReshape`.
   The structure files in the model folders are Python fragments that receive `self`.
   Each fragment reads `self.config` and sets `self.model`.
+- Every residual convolution uses reflection padding by default.
+  Every residual layer blends the raw input and all previous layer outputs in the shortcut
+  with learnable softmax weights that initialize equal.
 - Keep the generator output shape `(batch, image_channel_count, image_resolution, image_resolution)`.
   Keep the discriminator output shape
   `(batch, label_channel_count, label_resolution, label_resolution)`.
@@ -143,6 +147,7 @@ Do not expand them in every sentence.
 - GAN: generative adversarial network.
 - CNN: convolutional neural network.
 - ResNet: residual network.
+- WLS: weighted layer shortcut.
 - D: discriminator.
 - G: generator.
 - CPU: central processing unit.

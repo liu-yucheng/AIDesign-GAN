@@ -13,7 +13,7 @@ import typing
 import unittest
 from os import path as ospath
 
-import torch
+from aidesign_gan.libs.modelers import _helpers
 
 # - Private attributes
 # -- Aliases
@@ -710,8 +710,12 @@ class TestGANTrain(_TestCmd):
         ]
 
         model_saves_file_names = [
-            "discriminator_state.pt",
-            "generator_state.pt",
+            "discriminator_state_curr.pt.zip",
+            "discriminator_optim_curr.pt.zip",
+            "discriminator_coords_curr.pt.zip",
+            "generator_state_curr.pt.zip",
+            "generator_optim_curr.pt.zip",
+            "generator_coords_curr.pt.zip",
         ]
 
         model_saves_absent_names = [
@@ -753,16 +757,26 @@ class TestGANTrain(_TestCmd):
             isfile = _isfile(loc)
             fail_msg = "{} is not a file; {}".format(loc, format_incorrect_info)
             self.assertTrue(isfile, fail_msg)
+        # end for
 
-            checkpoint = torch.load(loc, map_location="cpu", weights_only=True)
+        for model_name in ["discriminator", "generator"]:
+            state_loc = _join(model_saves_path, f"{model_name}_state_curr.pt.zip")
+            optim_loc = _join(model_saves_path, f"{model_name}_optim_curr.pt.zip")
+            coords_loc = _join(model_saves_path, f"{model_name}_coords_curr.pt.zip")
 
-            for key in ["model_state_dict", "optimizer_state_dict", "training_state"]:
-                fail_msg = "{} is missing key {}; {}".format(loc, key, format_incorrect_info)
-                self.assertIn(key, checkpoint, fail_msg)
-            # end for
+            state = _helpers.load_torch_file(state_loc, map_location="cpu", weights_only=True)
+            fail_msg = "{} state is invalid; {}".format(state_loc, format_incorrect_info)
+            self.assertIsInstance(state, dict, fail_msg)
+            self.assertGreater(len(state), 0, fail_msg)
 
-            training_state = checkpoint["training_state"]
-            fail_msg = "{} training state is missing loop information; {}".format(loc, format_incorrect_info)
+            optimizer_state = _helpers.load_torch_file(optim_loc, map_location="cpu", weights_only=True)
+            fail_msg = "{} optimizer state is invalid; {}".format(optim_loc, format_incorrect_info)
+            self.assertIn("state", optimizer_state, fail_msg)
+            self.assertIn("param_groups", optimizer_state, fail_msg)
+
+            training_state, _epoch_number = _helpers.load_coords_state(coords_loc)
+            fail_msg = "{} coordinator state is invalid; {}".format(coords_loc, format_incorrect_info)
+            self.assertIsInstance(training_state, dict, fail_msg)
             self.assertIn("losses", training_state, fail_msg)
             self.assertIn("loops", training_state, fail_msg)
             self.assertIn("completed_epoch_count", training_state, fail_msg)
@@ -865,8 +879,12 @@ class TestGANGenerate(_TestCmd):
         ]
 
         model_saves_file_names = [
-            "discriminator_state.pt",
-            "generator_state.pt",
+            "discriminator_state_curr.pt.zip",
+            "discriminator_optim_curr.pt.zip",
+            "discriminator_coords_curr.pt.zip",
+            "generator_state_curr.pt.zip",
+            "generator_optim_curr.pt.zip",
+            "generator_coords_curr.pt.zip",
         ]
 
         model_saves_absent_names = [
@@ -908,13 +926,29 @@ class TestGANGenerate(_TestCmd):
             isfile = _isfile(loc)
             fail_msg = "{} is not a file; {}".format(loc, format_incorrect_info)
             self.assertTrue(isfile, fail_msg)
+        # end for
 
-            checkpoint = torch.load(loc, map_location="cpu", weights_only=True)
+        for model_name in ["discriminator", "generator"]:
+            state_loc = _join(model_saves_path, f"{model_name}_state_curr.pt.zip")
+            optim_loc = _join(model_saves_path, f"{model_name}_optim_curr.pt.zip")
+            coords_loc = _join(model_saves_path, f"{model_name}_coords_curr.pt.zip")
 
-            for key in ["model_state_dict", "optimizer_state_dict", "training_state"]:
-                fail_msg = "{} is missing key {}; {}".format(loc, key, format_incorrect_info)
-                self.assertIn(key, checkpoint, fail_msg)
-            # end for
+            state = _helpers.load_torch_file(state_loc, map_location="cpu", weights_only=True)
+            fail_msg = "{} state is invalid; {}".format(state_loc, format_incorrect_info)
+            self.assertIsInstance(state, dict, fail_msg)
+            self.assertGreater(len(state), 0, fail_msg)
+
+            optimizer_state = _helpers.load_torch_file(optim_loc, map_location="cpu", weights_only=True)
+            fail_msg = "{} optimizer state is invalid; {}".format(optim_loc, format_incorrect_info)
+            self.assertIn("state", optimizer_state, fail_msg)
+            self.assertIn("param_groups", optimizer_state, fail_msg)
+
+            training_state, _epoch_number = _helpers.load_coords_state(coords_loc)
+            fail_msg = "{} coordinator state is invalid; {}".format(coords_loc, format_incorrect_info)
+            self.assertIsInstance(training_state, dict, fail_msg)
+            self.assertIn("losses", training_state, fail_msg)
+            self.assertIn("loops", training_state, fail_msg)
+            self.assertIn("completed_epoch_count", training_state, fail_msg)
         # end for
 
         for name in model_saves_absent_names:

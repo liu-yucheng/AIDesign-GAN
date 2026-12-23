@@ -20,18 +20,22 @@ _BCELoss = nn.BCELoss
 _Callable = typing.Callable
 _clear_checkpoint_files = _helpers.clear_checkpoint_files
 _exists = ospath.exists
+_find_checkpoint_locations = _helpers.find_checkpoint_locations
 _find_model_sizes = _helpers.find_model_sizes
 _find_params_init_func = _helpers.find_params_init_func
 _find_params_noising_func = _helpers.find_params_noising_func
 _find_save_locs = _helpers.find_save_locs
 _join = ospath.join
-_load_checkpoint = _helpers.load_checkpoint
-_load_state_dict = _helpers.load_state_dict
+_load_coords_state = _helpers.load_coords_state
+_load_legacy_training_state = _helpers.load_legacy_training_state
+_load_model_state = _helpers.load_model_state
+_load_optimizer_state = _helpers.load_optimizer_state
 _Module = nn.Module
 _PredAdam = libs_optims.PredAdam
 _rotate_checkpoint_files = _helpers.rotate_checkpoint_files
-_save_checkpoint = _helpers.save_checkpoint
-_save_state_dict = _helpers.save_state_dict
+_save_coords_state = _helpers.save_coords_state
+_save_model_state = _helpers.save_model_state
+_save_optimizer_state = _helpers.save_optimizer_state
 _save_torch_script = _helpers.save_torch_script
 _save_onnx = _helpers.save_onnx
 _setup_pred_adam = _helpers.setup_pred_adam
@@ -166,31 +170,39 @@ class Modeler:
         self.has_fairness = "fairness" in self.config
 
     def load(self):
-        """Loads the latest model checkpoint."""
+        """Loads the latest model, optimizer, and coordinator checkpoint files."""
         locs = _find_save_locs(self.model_path, self.config)
         state_loc, optim_loc = locs
+        slot_locs = _find_checkpoint_locations(state_loc, optim_loc)
+        state_current, optim_current, coords_current = slot_locs["curr"]
         self.loaded_training_state = None
 
-        if _exists(state_loc):
-            training_state, epoch_number, has_optimizer_state = _load_checkpoint(
-                state_loc,
-                self.model,
-                self.optim,
-                self.torch_cpu,
-                self.device,
-            )
+        if _exists(state_current):
+            _load_model_state(state_current, self.model, self.torch_cpu, self.device)
+
+            if self.optim is not None:
+                _load_optimizer_state(optim_current, self.optim)
+            # end if
+
+            training_state, epoch_number = _load_coords_state(coords_current)
             self.loaded_training_state = training_state
             self.saved_epoch_number = epoch_number
+        elif _exists(state_loc):
+            _load_model_state(state_loc, self.model, self.torch_cpu, self.device)
 
-            if self.optim is not None and not has_optimizer_state and _exists(optim_loc):
-                _load_state_dict(optim_loc, self.optim, self.torch_cpu, self.device, optim=True)
+            if self.optim is not None:
+                _load_optimizer_state(optim_loc, self.optim)
             # end if
+
+            training_state, epoch_number = _load_legacy_training_state(state_loc)
+            self.loaded_training_state = training_state
+            self.saved_epoch_number = epoch_number
         else:
             self.save(epoch_number=0, reset_history=True)
         # end if
 
     def save(self, training_state=None, epoch_number=None, reset_history=False):
-        """Saves the latest model checkpoint with optimizer and training loop information.
+        """Saves model, optimizer, and coordinator checkpoint files for the current epoch.
 
         Args:
             training_state: optional training loop information
@@ -198,7 +210,9 @@ class Modeler:
             reset_history: whether to remove previous epoch checkpoints first
         """
         locs = _find_save_locs(self.model_path, self.config)
-        state_loc, _optim_loc = locs
+        state_loc, optim_loc = locs
+        slot_locs = _find_checkpoint_locations(state_loc, optim_loc)
+        state_current, optim_current, coords_current = slot_locs["curr"]
         same_epoch = self.saved_epoch_number is not None and self.saved_epoch_number == epoch_number
         has_epoch_history = self.saved_epoch_number is None or self.saved_epoch_number >= 1
         should_rotate = (
@@ -207,24 +221,22 @@ class Modeler:
             and epoch_number >= 1
             and not same_epoch
             and has_epoch_history
-            and _exists(state_loc)
+            and _exists(state_current)
         )
 
         if reset_history:
-            _clear_checkpoint_files(state_loc)
+            _clear_checkpoint_files(state_loc, optim_loc)
         elif should_rotate:
-            _rotate_checkpoint_files(state_loc)
+            _rotate_checkpoint_files(state_loc, optim_loc)
         # end if
 
-        _save_checkpoint(
-            self.model,
-            self.optim,
-            state_loc,
-            training_state,
-            epoch_number,
-            self.torch_cpu,
-            self.device,
-        )
+        _save_model_state(self.model, state_current, self.torch_cpu, self.device)
+
+        if self.optim is not None:
+            _save_optimizer_state(self.optim, optim_current)
+        # end if
+
+        _save_coords_state(training_state, epoch_number, coords_current)
         self.saved_epoch_number = epoch_number
 
     def export_model(self, to_path, script_name, onnx_name):

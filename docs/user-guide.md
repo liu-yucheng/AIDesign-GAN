@@ -43,9 +43,10 @@ A model folder contains the following files and folders:
 - `format_config.json` holds the format version metadata.
 - `generator_struct.py` defines the generator structure.
 - `discriminator_struct.py` defines the discriminator structure.
-- `model_saves/` holds the model state files.
-  Each state file contains the model state, the optimizer state, and the training loop information.
-  The folder keeps the states from the most recent three epochs.
+- `model_saves/` holds the compressed model, optimizer, and coordinator save files.
+  The state files contain the model weights, the optimizer files contain the optimizer state,
+  and the coordinator files contain the training loop information.
+  The folder keeps the files from the most recent three epochs.
 - `Training-Results/` holds the training logs, plots, and generated images after training.
 - `Generation-Results/` holds the generated image grids after generation.
 

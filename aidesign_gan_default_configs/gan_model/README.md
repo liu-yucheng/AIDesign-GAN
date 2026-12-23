@@ -219,32 +219,47 @@ Log.
 
 # State Storage Files
 
-Binaries.
+Compressed binaries.
+Each `.pt.zip` file contains one `.pt` file with level 5 ZIP deflate compression.
 
-## `discriminator_state.pt`
-
-**Note:** Not present and ready until an AIDesign-GAN training session completes.
-
-Discriminator state.
-The file contains the model state, the optimizer state, and the training loop information.
-
-## `discriminator_state_prev_1.pt` and `discriminator_state_prev_2.pt`
+## `discriminator_state_curr.pt.zip`, `discriminator_state_prev_1.pt.zip`, and `discriminator_state_prev_2.pt.zip`
 
 **Note:** Not present and ready until an AIDesign-GAN training session completes the needed epoch count.
 
-Previous epoch discriminator states.
+Discriminator model states.
 The application keeps the discriminator states from the most recent three epochs.
 
-## `generator_state.pt`
-
-**Note:** Not present and ready until an AIDesign-GAN training session completes.
-
-Generator state.
-The file contains the model state, the optimizer state, and the training loop information.
-
-## `generator_state_prev_1.pt` and `generator_state_prev_2.pt`
+## `discriminator_optim_curr.pt.zip`, `discriminator_optim_prev_1.pt.zip`, and `discriminator_optim_prev_2.pt.zip`
 
 **Note:** Not present and ready until an AIDesign-GAN training session completes the needed epoch count.
 
-Previous epoch generator states.
+Discriminator optimizer states.
+The application keeps the discriminator optimizer states from the most recent three epochs.
+
+## `discriminator_coords_curr.pt.zip`, `discriminator_coords_prev_1.pt.zip`, and `discriminator_coords_prev_2.pt.zip`
+
+**Note:** Not present and ready until an AIDesign-GAN training session completes the needed epoch count.
+
+Discriminator coordinator save files.
+Each file contains the training loop information.
+
+## `generator_state_curr.pt.zip`, `generator_state_prev_1.pt.zip`, and `generator_state_prev_2.pt.zip`
+
+**Note:** Not present and ready until an AIDesign-GAN training session completes the needed epoch count.
+
+Generator model states.
 The application keeps the generator states from the most recent three epochs.
+
+## `generator_optim_curr.pt.zip`, `generator_optim_prev_1.pt.zip`, and `generator_optim_prev_2.pt.zip`
+
+**Note:** Not present and ready until an AIDesign-GAN training session completes the needed epoch count.
+
+Generator optimizer states.
+The application keeps the generator optimizer states from the most recent three epochs.
+
+## `generator_coords_curr.pt.zip`, `generator_coords_prev_1.pt.zip`, and `generator_coords_prev_2.pt.zip`
+
+**Note:** Not present and ready until an AIDesign-GAN training session completes the needed epoch count.
+
+Generator coordinator save files.
+Each file contains the training loop information.

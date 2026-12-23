@@ -163,7 +163,7 @@ Configuration item descriptions are listed below.
 - `discriminator` or `generator`. Discriminator and generator modelers common configurations. Type `dict`.
   - `struct_name`. Structure name. Type `str`.
   - `state_name`. Model state name. Type `str`.
-  - `optim_name`. Optimizer state name. Type `str`.
+  - `optim_name`. Legacy optimizer state name. Type `str`.
   - `adam_optimizer`. Adam optimizer configuration. Type `dict`.
     - `learning_rate`. Type `float`. Range [0, ).
     - `beta1`. Momentum beta-1. Type `float`. Range [0, 1].
@@ -221,26 +221,30 @@ Log.
 
 Binaries.
 
-## `discriminator_optim.pt`
-
-**Note:** Not present and ready until an AIDesign-GAN training session completes.
-
-Discriminator optimizer.
-
 ## `discriminator_state.pt`
 
 **Note:** Not present and ready until an AIDesign-GAN training session completes.
 
 Discriminator state.
+The file contains the model state, the optimizer state, and the training loop information.
 
-## `generator_optim.pt`
+## `discriminator_state_prev_1.pt` and `discriminator_state_prev_2.pt`
 
-**Note:** Not present and ready until an AIDesign-GAN training session completes.
+**Note:** Not present and ready until an AIDesign-GAN training session completes the needed epoch count.
 
-Generator optimizer.
+Previous epoch discriminator states.
+The application keeps the discriminator states from the most recent three epochs.
 
 ## `generator_state.pt`
 
 **Note:** Not present and ready until an AIDesign-GAN training session completes.
 
 Generator state.
+The file contains the model state, the optimizer state, and the training loop information.
+
+## `generator_state_prev_1.pt` and `generator_state_prev_2.pt`
+
+**Note:** Not present and ready until an AIDesign-GAN training session completes the needed epoch count.
+
+Previous epoch generator states.
+The application keeps the generator states from the most recent three epochs.

@@ -89,10 +89,11 @@ Configuration item descriptions are listed below.
 
 Discriminator structure.
 
-The default structure uses the residual resize-convolution neural network design.
+The default structure uses the weighted layer shortcut residual resize-convolution neural network design.
 It imports `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`, and `StaticReshape` from
 `aidesign_gan.libs.modelers.residual`.
-Each residual layer blends the raw model input and the previous-layer output with two learnable softmax weights.
+Each residual layer blends the raw model input and all previous layer outputs with learnable softmax weights that
+initialize equal.
 
 Python code fragment. Uses information from the loaded modeler configuration at `self.config` to setup the targeted
 model structure at `self.model`.
@@ -121,10 +122,11 @@ Configuration item descriptions are listed below.
 
 Generator structure.
 
-The default structure uses the residual resize-convolution neural network design.
+The default structure uses the weighted layer shortcut residual resize-convolution neural network design.
 It imports `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`, and `StaticReshape` from
 `aidesign_gan.libs.modelers.residual`.
-Each residual layer blends the raw model input and the previous-layer output with two learnable softmax weights.
+Each residual layer blends the raw model input and all previous layer outputs with learnable softmax weights that
+initialize equal.
 
 Python code fragment. Uses information from the loaded modeler configuration at `self.config` to setup the targeted
 model structure at `self.model`.

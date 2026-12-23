@@ -6,8 +6,10 @@ Helper classes and functions.
 # Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
 # AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
+import io
 import os
 import typing
+import zipfile
 from os import path as ospath
 
 import torch
@@ -17,11 +19,14 @@ from torch.nn import init as nn_init
 from aidesign_gan.libs import optims as libs_optims
 
 _Adam = optim.Adam
+_basename = ospath.basename
 _BatchNorm = nn.BatchNorm2d
+_BytesIO = io.BytesIO
 _Conv = nn.Conv2d
 _DataParallel = nn.DataParallel
 _dirname = ospath.dirname
 _exists = ospath.exists
+_is_zipfile = zipfile.is_zipfile
 _jit_load = jit.load
 _jit_save = jit.save
 _jit_script = jit.script
@@ -45,12 +50,17 @@ _torch_randn = torch.randn
 _torch_save = torch.save
 _torch_zeros_like = torch.zeros_like
 _Union = typing.Union
+_ZIP_DEFLATED = zipfile.ZIP_DEFLATED
+_ZipFile = zipfile.ZipFile
 
 CHECKPOINT_FORMAT_VERSION = 1
 """Checkpoint format version."""
 
-EPOCH_STATE_HISTORY_COUNT = 2
-"""Number of previous epoch state files to keep beside the latest state file."""
+EPOCH_SLOT_NAMES = ("curr", "prev_1", "prev_2")
+"""Epoch checkpoint slot names from newest to oldest."""
+
+TORCH_FILE_COMPRESS_LEVEL = 5
+"""ZIP deflate compression level for PyTorch files."""
 
 
 def load_state_dict(loc, obj, save_dev=None, run_dev=None, optim=False):
@@ -670,129 +680,12 @@ def find_save_locs(model_path, config):
     return results
 
 
-def find_previous_state_locations(state_loc):
-    """Finds the previous epoch state files beside the latest state file.
+def save_torch_file(source, loc):
+    """Saves an object to a level 5 zip-compressed PyTorch file.
 
     Args:
-        state_loc: the latest state file location
-
-    Returns:
-        result: a list of previous state file locations from newest to oldest
-    """
-    state_loc = str(state_loc)
-    stem, suffix = _splitext(state_loc)
-    result = []
-
-    for index in range(1, EPOCH_STATE_HISTORY_COUNT + 1):
-        previous_loc = f"{stem}_prev_{index}{suffix}"
-        result.append(previous_loc)
-    # end for
-
-    return result
-
-
-def clear_checkpoint_files(state_loc):
-    """Removes the latest and previous epoch checkpoint files.
-
-    Args:
-        state_loc: the latest state file location
-    """
-    state_loc = str(state_loc)
-    locs = [state_loc]
-    locs.extend(find_previous_state_locations(state_loc))
-
-    for loc in locs:
-        if _exists(loc):
-            _remove(loc)
-    # end for
-
-
-def rotate_checkpoint_files(state_loc):
-    """Shifts the latest and previous epoch checkpoint files down by one slot.
-
-    Args:
-        state_loc: the latest state file location
-    """
-    state_loc = str(state_loc)
-    previous_locs = find_previous_state_locations(state_loc)
-    oldest_loc = previous_locs[-1]
-
-    if _exists(oldest_loc):
-        _remove(oldest_loc)
-    # end if
-
-    for index in range(len(previous_locs) - 1, 0, -1):
-        source_loc = previous_locs[index - 1]
-        destination_loc = previous_locs[index]
-
-        if _exists(source_loc):
-            _replace(source_loc, destination_loc)
-        # end if
-    # end for
-
-    if _exists(state_loc):
-        _replace(state_loc, previous_locs[0])
-    # end if
-
-
-def load_checkpoint(loc, model, optim, save_dev, run_dev):
-    """Loads a model checkpoint with optimizer and training loop information.
-
-    Args:
-        loc: a checkpoint location
-        model: a target model
-        optim: an optional target optimizer
-        save_dev: a saving device
-        run_dev: a running device
-
-    Returns:
-        result: a tuple that contains the following items
-        training_state: optional training loop information
-        epoch_number: optional epoch number
-        has_optimizer_state: whether the checkpoint contained optimizer state
-    """
-    loc = str(loc)
-    loaded = _torch_load(loc, map_location="cpu", weights_only=True)
-    is_checkpoint = isinstance(loaded, dict) and "model_state_dict" in loaded
-
-    if is_checkpoint:
-        model_state = loaded["model_state_dict"]
-        optimizer_state = loaded.get("optimizer_state_dict")
-        training_state = loaded.get("training_state")
-        epoch_number = loaded.get("epoch")
-    else:
-        model_state = loaded
-        optimizer_state = None
-        training_state = None
-        epoch_number = None
-    # end if
-
-    model.to(save_dev)
-    model.load_state_dict(model_state)
-    model.to(run_dev)
-
-    has_optimizer_state = False
-
-    if optim is not None and optimizer_state is not None:
-        optim.load_state_dict(optimizer_state)
-        has_optimizer_state = True
-    # end if
-
-    result = training_state, epoch_number, has_optimizer_state
-    return result
-
-
-def save_checkpoint(model, optim, loc, training_state, epoch_number, save_dev, run_dev):
-    """Saves a model checkpoint with optimizer and training loop information.
-
-    Args:
-        model: a source model
-        optim: an optional source optimizer
-        loc: a checkpoint location
-        training_state: optional training loop information
-        epoch_number: an optional epoch number
-        save_dev: a saving device
-        run_dev: a running device
+        source: an object to save
+        loc: a target zip file location
     """
     loc = str(loc)
     loc_parent = _dirname(loc)
@@ -801,23 +694,325 @@ def save_checkpoint(model, optim, loc, training_state, epoch_number, save_dev, r
         _makedirs(loc_parent)
     # end if
 
-    model.to(save_dev)
+    buffer = _BytesIO()
+    _torch_save(source, buffer)
+    entry_name = _splitext(_basename(loc))[0]
 
-    if optim is not None:
-        optimizer_state = optim.state_dict()
-    else:
-        optimizer_state = None
+    with _ZipFile(
+        loc,
+        mode="w",
+        compression=_ZIP_DEFLATED,
+        compresslevel=TORCH_FILE_COMPRESS_LEVEL,
+    ) as archive:
+        archive.writestr(entry_name, buffer.getvalue())
+    # end with
+
+
+def load_torch_file(loc, map_location="cpu", weights_only=True):
+    """Loads an object from a zip-compressed or legacy PyTorch file.
+
+    Args:
+        loc: a source file location
+        map_location: a target loading device
+        weights_only: whether to load only tensor-like data
+
+    Returns:
+        result: the loaded object
+    """
+    loc = str(loc)
+
+    if loc.endswith(".zip") and _is_zipfile(loc):
+        with _ZipFile(loc, mode="r") as archive:
+            entry_names = archive.namelist()
+
+            if len(entry_names) > 0:
+                entry_name = entry_names[0]
+
+                with archive.open(entry_name, mode="r") as entry:
+                    buffer = _BytesIO(entry.read())
+                # end with
+
+                result = _torch_load(buffer, map_location=map_location, weights_only=weights_only)
+                return result
+            # end if
+        # end with
     # end if
 
-    checkpoint = {
-        "format_version": CHECKPOINT_FORMAT_VERSION,
-        "epoch": epoch_number,
-        "model_state_dict": model.state_dict(),
-        "optimizer_state_dict": optimizer_state,
-        "training_state": training_state,
-    }
-    _torch_save(checkpoint, loc)
+    result = _torch_load(loc, map_location=map_location, weights_only=weights_only)
+    return result
+
+
+def find_slot_location(base_loc, slot_name):
+    """Finds one slot location for a zip-compressed PyTorch file.
+
+    Args:
+        base_loc: a base state file location
+        slot_name: a slot name
+
+    Returns:
+        result: a slot file location
+    """
+    base_loc = str(base_loc)
+    stem, suffix = _splitext(base_loc)
+    result = f"{stem}_{slot_name}{suffix}.zip"
+    return result
+
+
+def find_coords_location(state_loc, slot_name):
+    """Finds one coordinator save location for a slot.
+
+    Args:
+        state_loc: a base state file location
+        slot_name: a slot name
+
+    Returns:
+        result: a coordinator save file location
+    """
+    state_loc = str(state_loc)
+    stem, suffix = _splitext(state_loc)
+
+    if stem.endswith("_state"):
+        coords_stem = f"{stem[: -len('_state')]}_coords"
+    else:
+        coords_stem = f"{stem}_coords"
+    # end if
+
+    result = f"{coords_stem}_{slot_name}{suffix}.zip"
+    return result
+
+
+def find_checkpoint_locations(state_loc, optim_loc):
+    """Finds the state, optimizer, and coordinator files for each epoch slot.
+
+    Args:
+        state_loc: a base state file location
+        optim_loc: a base optimizer file location
+
+    Returns:
+        result: slot locations mapped to state, optimizer, and coordinator files
+    """
+    result = {}
+
+    for slot_name in EPOCH_SLOT_NAMES:
+        state_file = find_slot_location(state_loc, slot_name)
+        optimizer_file = find_slot_location(optim_loc, slot_name)
+        coords_file = find_coords_location(state_loc, slot_name)
+        result[slot_name] = (state_file, optimizer_file, coords_file)
+    # end for
+
+    return result
+
+
+def clear_checkpoint_files(state_loc, optim_loc):
+    """Removes all epoch checkpoint files.
+
+    Args:
+        state_loc: a base state file location
+        optim_loc: a base optimizer file location
+    """
+    slot_locations = find_checkpoint_locations(state_loc, optim_loc)
+
+    for slot_name in EPOCH_SLOT_NAMES:
+        for loc in slot_locations[slot_name]:
+            if _exists(loc):
+                _remove(loc)
+            # end if
+        # end for
+    # end for
+
+
+def rotate_checkpoint_files(state_loc, optim_loc):
+    """Shifts all epoch checkpoint files down by one slot.
+
+    Args:
+        state_loc: a base state file location
+        optim_loc: a base optimizer file location
+    """
+    slot_locations = find_checkpoint_locations(state_loc, optim_loc)
+
+    for group_index in range(3):
+        current = slot_locations["curr"][group_index]
+        previous_one = slot_locations["prev_1"][group_index]
+        previous_two = slot_locations["prev_2"][group_index]
+
+        if _exists(previous_two):
+            _remove(previous_two)
+        # end if
+
+        if _exists(previous_one):
+            _replace(previous_one, previous_two)
+        # end if
+
+        if _exists(current):
+            _replace(current, previous_one)
+        # end if
+    # end for
+
+
+def save_model_state(model, loc, save_dev, run_dev):
+    """Saves a model state file.
+
+    Args:
+        model: a source model
+        loc: a state file location
+        save_dev: a saving device
+        run_dev: a running device
+    """
+    model.to(save_dev)
+    save_torch_file(model.state_dict(), loc)
     model.to(run_dev)
+
+
+def load_model_state(loc, model, save_dev, run_dev):
+    """Loads a model state file.
+
+    Args:
+        loc: a state file location
+        model: a target model
+        save_dev: a saving device
+        run_dev: a running device
+    """
+    loaded = load_torch_file(loc, map_location="cpu", weights_only=True)
+    is_checkpoint = isinstance(loaded, dict) and "model_state_dict" in loaded
+
+    if is_checkpoint:
+        model_state = loaded["model_state_dict"]
+    else:
+        model_state = loaded
+    # end if
+
+    model.to(save_dev)
+    model.load_state_dict(model_state)
+    model.to(run_dev)
+
+
+def save_optimizer_state(optim, loc):
+    """Saves an optimizer state file.
+
+    Args:
+        optim: a source optimizer
+        loc: an optimizer state file location
+    """
+    save_torch_file(optim.state_dict(), loc)
+
+
+def load_optimizer_state(loc, optim):
+    """Loads an optimizer state file.
+
+    Args:
+        loc: an optimizer state file location
+        optim: a target optimizer
+
+    Returns:
+        result: whether optimizer state was loaded
+    """
+    loc = str(loc)
+
+    if not _exists(loc):
+        return False
+    # end if
+
+    loaded = load_torch_file(loc, map_location="cpu", weights_only=True)
+
+    if isinstance(loaded, dict) and "optimizer_state_dict" in loaded:
+        optimizer_state = loaded["optimizer_state_dict"]
+    else:
+        optimizer_state = loaded
+    # end if
+
+    if optimizer_state is None:
+        return False
+    # end if
+
+    optim.load_state_dict(optimizer_state)
+    result = True
+    return result
+
+
+def save_coords_state(training_state, epoch_number, loc):
+    """Saves a coordinator state file with training loop information.
+
+    Args:
+        training_state: optional training loop information
+        epoch_number: an optional epoch number
+        loc: a coordinator state file location
+    """
+    if isinstance(training_state, dict):
+        coords_state = dict(training_state)
+    else:
+        coords_state = {}
+    # end if
+
+    coords_state["format_version"] = CHECKPOINT_FORMAT_VERSION
+    coords_state["epoch"] = epoch_number
+    save_torch_file(coords_state, loc)
+
+
+def load_coords_state(loc):
+    """Loads a coordinator state file with training loop information.
+
+    Args:
+        loc: a coordinator state file location
+
+    Returns:
+        result: a tuple that contains the following items
+        training_state: optional training loop information
+        epoch_number: optional epoch number
+    """
+    loc = str(loc)
+
+    if not _exists(loc):
+        return None, None
+    # end if
+
+    loaded = load_torch_file(loc, map_location="cpu", weights_only=True)
+
+    if not isinstance(loaded, dict):
+        return None, None
+    # end if
+
+    if "training_state" in loaded:
+        training_state = loaded["training_state"]
+    else:
+        training_state = dict(loaded)
+    # end if
+
+    epoch_number = loaded.get("epoch")
+    result = training_state, epoch_number
+    return result
+
+
+def load_legacy_training_state(loc):
+    """Loads training loop information from a legacy combined checkpoint.
+
+    Args:
+        loc: a legacy checkpoint location
+
+    Returns:
+        result: a tuple that contains the following items
+        training_state: optional training loop information
+        epoch_number: optional epoch number
+    """
+    loc = str(loc)
+
+    if not _exists(loc):
+        return None, None
+    # end if
+
+    loaded = load_torch_file(loc, map_location="cpu", weights_only=True)
+
+    if not isinstance(loaded, dict):
+        return None, None
+    # end if
+
+    if "training_state" not in loaded:
+        return None, None
+    # end if
+
+    training_state = loaded["training_state"]
+    epoch_number = loaded.get("epoch")
+    result = training_state, epoch_number
+    return result
 
 
 def find_batch_means(batch):

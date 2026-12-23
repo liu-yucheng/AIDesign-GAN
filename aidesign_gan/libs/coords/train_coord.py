@@ -95,14 +95,15 @@ class TrainCoord(_Coord):
         self._context.setup_mods()
         self._results.log_mods()
 
-        self._context.setup_mode()
-        self._results.log_mode()
-
         self._context.setup_labels()
         self._results.log_labels()
 
         self._context.setup_loops()
         self._context.setup_stats()
+
+        self._context.setup_mode()
+        self._results.log_mode()
+
         self._context.setup_noises()
 
         self._context_ready = True

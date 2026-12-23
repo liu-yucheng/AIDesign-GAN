@@ -13,6 +13,8 @@ import typing
 import unittest
 from os import path as ospath
 
+import torch
+
 # - Private attributes
 # -- Aliases
 
@@ -708,10 +710,13 @@ class TestGANTrain(_TestCmd):
         ]
 
         model_saves_file_names = [
-            "discriminator_optim.pt",
             "discriminator_state.pt",
-            "generator_optim.pt",
             "generator_state.pt",
+        ]
+
+        model_saves_absent_names = [
+            "discriminator_optim.pt",
+            "generator_optim.pt",
         ]
 
         contents = _listdir(_model_path)
@@ -748,6 +753,25 @@ class TestGANTrain(_TestCmd):
             isfile = _isfile(loc)
             fail_msg = "{} is not a file; {}".format(loc, format_incorrect_info)
             self.assertTrue(isfile, fail_msg)
+
+            checkpoint = torch.load(loc, map_location="cpu", weights_only=True)
+
+            for key in ["model_state_dict", "optimizer_state_dict", "training_state"]:
+                fail_msg = "{} is missing key {}; {}".format(loc, key, format_incorrect_info)
+                self.assertIn(key, checkpoint, fail_msg)
+            # end for
+
+            training_state = checkpoint["training_state"]
+            fail_msg = "{} training state is missing loop information; {}".format(loc, format_incorrect_info)
+            self.assertIn("losses", training_state, fail_msg)
+            self.assertIn("loops", training_state, fail_msg)
+            self.assertIn("completed_epoch_count", training_state, fail_msg)
+        # end for
+
+        for name in model_saves_absent_names:
+            fail_msg = "{} must not exist in {}; {}".format(name, model_saves_path, format_incorrect_info)
+            self.assertFalse(_exists(_join(model_saves_path, name)), fail_msg)
+        # end for
 
         self._log_method_end(method_name)
 
@@ -841,10 +865,13 @@ class TestGANGenerate(_TestCmd):
         ]
 
         model_saves_file_names = [
-            "discriminator_optim.pt",
             "discriminator_state.pt",
-            "generator_optim.pt",
             "generator_state.pt",
+        ]
+
+        model_saves_absent_names = [
+            "discriminator_optim.pt",
+            "generator_optim.pt",
         ]
 
         contents = _listdir(_model_path)
@@ -881,6 +908,19 @@ class TestGANGenerate(_TestCmd):
             isfile = _isfile(loc)
             fail_msg = "{} is not a file; {}".format(loc, format_incorrect_info)
             self.assertTrue(isfile, fail_msg)
+
+            checkpoint = torch.load(loc, map_location="cpu", weights_only=True)
+
+            for key in ["model_state_dict", "optimizer_state_dict", "training_state"]:
+                fail_msg = "{} is missing key {}; {}".format(loc, key, format_incorrect_info)
+                self.assertIn(key, checkpoint, fail_msg)
+            # end for
+        # end for
+
+        for name in model_saves_absent_names:
+            fail_msg = "{} must not exist in {}; {}".format(name, model_saves_path, format_incorrect_info)
+            self.assertFalse(_exists(_join(model_saves_path, name)), fail_msg)
+        # end for
 
         self._log_method_end(method_name)
 

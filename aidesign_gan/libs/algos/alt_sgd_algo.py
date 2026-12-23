@@ -209,6 +209,8 @@ class AltSGDAlgo(_Algo):
         if c.bests.d is None or curr_ld <= c.bests.d:
             c.bests.d = curr_ld
 
+        epoch_number = int(c.progress.completed_epoch_count) + 1
+        c.progress.completed_epoch_count = epoch_number
         epoch_collapsed = False
 
         if len(c.collapses.epochs) > 0:
@@ -221,7 +223,11 @@ class AltSGDAlgo(_Algo):
             c.mods.d.load()
             r.log_model_action("load", "d")
         else:
-            c.mods.d.save()
+            training_state = c.export_training_state()
+            c.mods.d.save(
+                training_state=training_state,
+                epoch_number=epoch_number,
+            )
             r.log_model_action("save", "d")
         # end if
 
@@ -237,6 +243,7 @@ class AltSGDAlgo(_Algo):
         if c.bests.g is None or curr_lg <= c.bests.g:
             c.bests.g = curr_lg
 
+        epoch_number = int(c.progress.completed_epoch_count)
         epoch_collapsed = False
 
         if len(c.collapses.epochs) > 0:
@@ -249,7 +256,11 @@ class AltSGDAlgo(_Algo):
             c.mods.g.load()
             r.log_model_action("load", "g")
         else:
-            c.mods.g.save()
+            training_state = c.export_training_state()
+            c.mods.g.save(
+                training_state=training_state,
+                epoch_number=epoch_number,
+            )
             r.log_model_action("save", "g")
         # end if
 
@@ -315,6 +326,13 @@ class AltSGDAlgo(_Algo):
         c.loops.iter_.index = 0
 
         while c.loops.iter_.index < c.loops.iter_.count:
+            boundary = float(c.progress.completed_epoch_count)
+            boundaries = c.progress.iteration_boundaries
+
+            if len(boundaries) == 0 or boundaries[-1] != boundary:
+                boundaries.append(boundary)
+            # end if
+
             r.log_iter("Started")
             self._noise_before_iter(context, results)
             self._run_iter(context, results)

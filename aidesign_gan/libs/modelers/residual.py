@@ -1,16 +1,19 @@
-"""Residual resize-convolution neural network modules.
+"""Residual resize-convolution neural network modules with weighted layer shortcuts.
 
 The design extends the residual resize-convolution architecture from the
 AIDesign machine-learning assignment code base.
 Every learnable layer has a residual branch and a direct-pass shortcut.
-The direct-pass shortcut blends the raw input of the module sequence and the previous layer output
-with two learnable weights and a softmax normalization.
+The direct-pass shortcut is a learnable softmax weighted sum of the raw input of the module sequence
+and all previous layer outputs.
+The softmax logits start at zero, so all source weights initialize equal.
 Bilinear interpolation resizes spatial dimensions, and linear interpolation
-resizes feature counts on the direct-pass shortcut.
+resizes feature counts and tensor shapes on the direct-pass shortcut.
 """
 
 # Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
 # AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
+
+import typing
 
 import numpy
 import torch
@@ -62,16 +65,19 @@ def linearly_interpolate_feature_count(
     if output_count == 1:
         first_indices = torch.zeros(1, dtype=torch.long, device=values.device)
         return torch.index_select(values, normalized_dimension, first_indices)
+    computation_dtype = torch.float32
+    if values.dtype != torch.float16 and values.dtype != torch.bfloat16:
+        computation_dtype = values.dtype
     positions = torch.linspace(
         0.0,
         float(input_count - 1),
         output_count,
-        dtype=values.dtype,
+        dtype=computation_dtype,
         device=values.device,
     )
-    lower_indices = torch.floor(positions).long()
-    upper_indices = torch.ceil(positions).long()
-    upper_weights = positions - lower_indices.to(values.dtype)
+    lower_indices = torch.floor(positions).long().clamp(min=0, max=input_count - 1)
+    upper_indices = torch.ceil(positions).long().clamp(min=0, max=input_count - 1)
+    upper_weights = (positions - lower_indices.to(computation_dtype)).to(dtype=values.dtype)
     broadcast_shape: list[int] = []
     for axis in range(values.ndim):
         if axis == normalized_dimension:
@@ -102,16 +108,19 @@ def _interpolate_channels(shortcut: Tensor, output_count: int) -> Tensor:
     if output_count == 1:
         first_indices = torch.zeros(1, dtype=torch.long, device=shortcut.device)
         return torch.index_select(shortcut, 1, first_indices)
+    computation_dtype = torch.float32
+    if shortcut.dtype != torch.float16 and shortcut.dtype != torch.bfloat16:
+        computation_dtype = shortcut.dtype
     positions = torch.linspace(
         0.0,
         float(input_count - 1),
         output_count,
-        dtype=shortcut.dtype,
+        dtype=computation_dtype,
         device=shortcut.device,
     )
-    lower_indices = torch.floor(positions).long()
-    upper_indices = torch.ceil(positions).long()
-    upper_weights = positions - lower_indices.to(shortcut.dtype)
+    lower_indices = torch.floor(positions).long().clamp(min=0, max=input_count - 1)
+    upper_indices = torch.ceil(positions).long().clamp(min=0, max=input_count - 1)
+    upper_weights = (positions - lower_indices.to(computation_dtype)).to(dtype=shortcut.dtype)
     upper_weights = upper_weights.reshape(1, output_count, 1, 1)
     lower_values = torch.index_select(shortcut, 1, lower_indices)
     upper_values = torch.index_select(shortcut, 1, upper_indices)
@@ -141,16 +150,19 @@ def _interpolate_features(inputs: Tensor, output_count: int) -> Tensor:
         first_indices = torch.zeros(1, dtype=torch.long, device=inputs.device)
         result = torch.index_select(flattened, 1, first_indices)
     else:
+        computation_dtype = torch.float32
+        if inputs.dtype != torch.float16 and inputs.dtype != torch.bfloat16:
+            computation_dtype = inputs.dtype
         positions = torch.linspace(
             0.0,
             float(input_count - 1),
             output_count,
-            dtype=inputs.dtype,
+            dtype=computation_dtype,
             device=inputs.device,
         )
-        lower_indices = torch.floor(positions).long()
-        upper_indices = torch.ceil(positions).long()
-        upper_weights = positions - lower_indices.to(inputs.dtype)
+        lower_indices = torch.floor(positions).long().clamp(min=0, max=input_count - 1)
+        upper_indices = torch.ceil(positions).long().clamp(min=0, max=input_count - 1)
+        upper_weights = (positions - lower_indices.to(computation_dtype)).to(dtype=inputs.dtype)
         lower_values = torch.index_select(flattened, 1, lower_indices)
         upper_values = torch.index_select(flattened, 1, upper_indices)
         result = lower_values * (1.0 - upper_weights) + upper_values * upper_weights
@@ -186,43 +198,168 @@ class StaticReshape(nn.Module):
         return inputs.reshape(-1, *self._shape)
 
 
-class ResidualLayer(nn.Module):
-    """Base class for a residual layer with a weighted direct-pass shortcut.
+class WeightedLayerShortcut(nn.Module):
+    """A learnable softmax weighted sum of the raw input and previous layer outputs.
+
+    Every source has one learnable scalar weight logit.
+    The softmax of the logits gives the source weights.
+    The weight logits start at zero, so all source weights initialize equal.
+    Feature counts and spatial shapes are matched with linear interpolation.
 
     Attributes:
-        _raw_input_weight (torch.nn.Parameter): Learnable blend weight for the raw-input shortcut.
-        _previous_output_weight (torch.nn.Parameter): Learnable blend weight for the previous-output shortcut.
+        _weight_logits (torch.nn.Parameter): Learnable softmax logits for the sources.
+        _spatial_mode (typing.Union[str, None]): Spatial interpolation mode, or None for flat features.
     """
 
-    def __init__(self) -> None:
-        """Initialize the equal non-zero learnable shortcut blend weights."""
-        super().__init__()
-        self._raw_input_weight = nn.Parameter(torch.full((1,), 0.5))
-        self._previous_output_weight = nn.Parameter(torch.full((1,), 0.5))
-
-    def _combine_shortcuts(self, raw_shortcut: Tensor, previous_shortcut: Tensor) -> Tensor:
-        """Blend the raw-input and previous-output shortcuts with a softmax gate.
+    def __init__(self, spatial_mode: typing.Union[str, None] = None) -> None:
+        """Initialize the weighted layer shortcut.
 
         Args:
-            raw_shortcut (torch.Tensor): Shortcut tensor derived from the raw input.
-            previous_shortcut (torch.Tensor): Shortcut tensor derived from the previous layer output.
+            spatial_mode (typing.Union[str, None]): Spatial interpolation mode, or None for flat features.
+        """
+        super().__init__()
+        self._weight_logits = nn.Parameter(torch.zeros(1))
+        self._spatial_mode = spatial_mode
+
+    def set_source_count(self, source_count: int) -> None:
+        """Set the source count and reset all source weights to equal values.
+
+        Args:
+            source_count (int): Number of raw input and previous layer output sources.
+        """
+        self._weight_logits = nn.Parameter(torch.zeros(int(source_count)))
+
+    def _match_shape(self, source: Tensor, target: Tensor) -> Tensor:
+        """Interpolate one source tensor to the target shape.
+
+        Args:
+            source (torch.Tensor): Raw input or previous layer output.
+            target (torch.Tensor): Target tensor that defines the output shape and data type.
 
         Returns:
-            torch.Tensor: Blended shortcut tensor.
+            torch.Tensor: Source tensor with the target shape and data type.
         """
-        shortcut_weights = torch.stack(
-            (self._raw_input_weight, self._previous_output_weight),
-            dim=0,
-        )
-        shortcut_probabilities = torch.softmax(shortcut_weights, dim=0)
-        return shortcut_probabilities[0] * raw_shortcut + shortcut_probabilities[1] * previous_shortcut
+        if source.shape == target.shape:
+            return source.to(dtype=target.dtype)
+        if self._spatial_mode is not None and source.dim() == 4 and target.dim() == 4:
+            target_height = int(target.shape[2])
+            target_width = int(target.shape[3])
+            target_channel_count = int(target.shape[1])
+            needs_spatial_resize = int(source.shape[2]) != target_height or int(source.shape[3]) != target_width
+            needs_channel_resize = int(source.shape[1]) != target_channel_count
+            source_area = int(source.shape[2]) * int(source.shape[3])
+            target_area = target_height * target_width
+            channel_first = needs_spatial_resize and needs_channel_resize and source_area <= target_area
+            resized = source
+            if channel_first:
+                resized = _interpolate_channels(resized, target_channel_count)
+            if needs_spatial_resize:
+                resized = torch.nn.functional.interpolate(
+                    resized,
+                    size=(target_height, target_width),
+                    mode="bilinear",
+                    align_corners=False,
+                )
+            if needs_channel_resize and not channel_first:
+                resized = _interpolate_channels(resized, target_channel_count)
+            return resized.to(dtype=target.dtype)
+        source_features = source.reshape(source.shape[0], -1)
+        target_feature_count = 1
+        for axis in range(1, target.dim()):
+            target_feature_count *= int(target.shape[axis])
+        resized_features = _interpolate_features(source_features, target_feature_count)
+        return resized_features.reshape(target.shape).to(dtype=target.dtype)
 
-    def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
-        """Compute the residual output with the blended direct pass added.
+    def forward(
+        self,
+        sources: typing.List[Tensor],
+        target: Tensor,
+        shortcut_cache: typing.Optional[typing.Dict[int, Tensor]] = None,
+    ) -> Tensor:
+        """Compute the softmax weighted sum of the source tensors.
+
+        Args:
+            sources (list of torch.Tensor): Raw input and previous layer outputs.
+            target (torch.Tensor): Target tensor that defines the output shape and data type.
+            shortcut_cache (optional dict): Per-forward cache of resized source tensors.
+
+        Returns:
+            torch.Tensor: Weighted shortcut tensor with the target shape and data type.
+        """
+        weights = torch.softmax(self._weight_logits, dim=0).to(dtype=target.dtype)
+        if torch.jit.is_scripting():
+            result = torch.zeros_like(target)
+            for index in range(len(sources)):
+                resized_source = self._match_shape(sources[index], target)
+                result = result + weights[index] * resized_source
+            return result
+        target_total = 1
+        for axis in range(1, target.dim()):
+            target_total *= int(target.shape[axis])
+        target_height = 0
+        target_width = 0
+        if target.dim() == 4:
+            target_height = int(target.shape[2])
+            target_width = int(target.shape[3])
+        resized_sources: typing.List[Tensor] = []
+        for index in range(len(sources)):
+            cache_key = index * (1 << 46) + target_height * (1 << 36) + target_width * (1 << 26) + target_total
+            resized_source: typing.Optional[Tensor] = None
+            if shortcut_cache is not None:
+                cached = shortcut_cache.get(cache_key)
+                if cached is not None:
+                    resized_source = cached
+            if resized_source is None:
+                resized_source = self._match_shape(sources[index], target)
+                if shortcut_cache is not None:
+                    shortcut_cache[cache_key] = resized_source
+            resized_sources.append(resized_source)
+        if len(resized_sources) == 1:
+            return weights[0] * resized_sources[0]
+        stacked_sources = torch.stack(resized_sources, dim=0)
+        weight_shape: typing.List[int] = [len(resized_sources)]
+        for axis in range(target.dim()):
+            weight_shape.append(1)
+        weighted_sources = stacked_sources * weights.reshape(weight_shape)
+        return weighted_sources.sum(dim=0)
+
+
+class ResidualLayer(nn.Module):
+    """Base class for a residual layer with a weighted layer shortcut.
+
+    Attributes:
+        _shortcut (WeightedLayerShortcut): Learnable softmax weighted shortcut.
+    """
+
+    def __init__(self, spatial_mode: typing.Union[str, None] = None) -> None:
+        """Initialize the weighted layer shortcut.
+
+        Args:
+            spatial_mode (typing.Union[str, None]): Spatial interpolation mode, or None for flat features.
+        """
+        super().__init__()
+        self._shortcut = WeightedLayerShortcut(spatial_mode=spatial_mode)
+
+    def set_shortcut_source_count(self, source_count: int) -> None:
+        """Set the number of weighted layer shortcut sources.
+
+        Args:
+            source_count (int): Number of raw input and previous layer output sources.
+        """
+        self._shortcut.set_source_count(source_count)
+
+    def forward(
+        self,
+        inputs: Tensor,
+        sources: typing.List[Tensor],
+        shortcut_cache: typing.Optional[typing.Dict[int, Tensor]] = None,
+    ) -> Tensor:
+        """Compute the residual output with the weighted layer shortcut added.
 
         Args:
             inputs (torch.Tensor): Input from the previous layer.
-            raw_inputs (torch.Tensor): Raw input of the module sequence.
+            sources (list of torch.Tensor): Raw input and previous layer outputs.
+            shortcut_cache (dict): Per-forward cache of resized source tensors.
 
         Returns:
             torch.Tensor: Output tensor.
@@ -231,18 +368,18 @@ class ResidualLayer(nn.Module):
 
 
 class ResidualConvolution(ResidualLayer):
-    """A resize-convolution layer with a weighted direct-pass shortcut.
+    """A resize-convolution layer with a weighted layer shortcut.
 
     The layer resizes the previous-layer input with bilinear interpolation when the spatial size changes.
     The learnable residual is a 3x3 convolution with stride 1, padding 1, and reflection padding by default.
-    The direct pass blends the resized raw input and the resized previous-layer output.
-    Each direct-pass source has one learnable softmax blend weight.
+    The direct pass is a weighted layer shortcut over the raw input and all previous layer outputs.
     Bilinear interpolation fits the spatial size, and linear interpolation between feature channels
     fits the channel count.
 
     Attributes:
         _convolution (torch.nn.Conv2d): Learnable residual convolution with reflection padding by default.
         _normalization (torch.nn.BatchNorm2d): Normalization after the convolution.
+        _shortcut (WeightedLayerShortcut): Learnable softmax weighted shortcut.
         _resize_factor (float): Spatial resize factor for the layer.
         _activation (torch.nn.Module): Activation after the residual sum.
     """
@@ -266,7 +403,7 @@ class ResidualConvolution(ResidualLayer):
             normalization_scale (float): Initial scale of the batch-normalization residual.
             padding_mode (str): Padding mode for the residual convolution. Defaults to `reflect`.
         """
-        super().__init__()
+        super().__init__(spatial_mode="bilinear")
         self._convolution = nn.Conv2d(
             input_channels,
             output_channels,
@@ -288,12 +425,18 @@ class ResidualConvolution(ResidualLayer):
         self._resize_factor = float(resize_factor)
         self._activation = make_activation(activation_name)
 
-    def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
-        """Compute the residual output with the blended direct pass added.
+    def forward(
+        self,
+        inputs: Tensor,
+        sources: typing.List[Tensor],
+        shortcut_cache: typing.Optional[typing.Dict[int, Tensor]] = None,
+    ) -> Tensor:
+        """Compute the residual output with the weighted layer shortcut added.
 
         Args:
             inputs (torch.Tensor): Input feature map from the previous layer.
-            raw_inputs (torch.Tensor): Raw input feature map of the module sequence.
+            sources (list of torch.Tensor): Raw input and previous layer outputs.
+            shortcut_cache (dict): Per-forward cache of resized source tensors.
 
         Returns:
             torch.Tensor: Output feature map.
@@ -309,31 +452,20 @@ class ResidualConvolution(ResidualLayer):
                 align_corners=False,
             )
         residual = self._normalization(self._convolution(residual_inputs))
-        raw_shortcut = raw_inputs
-        if int(raw_shortcut.shape[2]) != output_height or int(raw_shortcut.shape[3]) != output_width:
-            raw_shortcut = torch.nn.functional.interpolate(
-                raw_shortcut,
-                size=(output_height, output_width),
-                mode="bilinear",
-                align_corners=False,
-            )
-        output_channels = int(self._convolution.out_channels)
-        raw_shortcut = _interpolate_channels(raw_shortcut, output_channels)
-        previous_shortcut = _interpolate_channels(residual_inputs, output_channels)
-        shortcut = self._combine_shortcuts(raw_shortcut, previous_shortcut)
+        shortcut = self._shortcut(sources, residual, shortcut_cache)
         return self._activation(residual + shortcut)
 
 
 class ResidualLinear(ResidualLayer):
-    """A linear layer with a weighted direct-pass shortcut.
+    """A linear layer with a weighted layer shortcut.
 
     The linear layer computes the residual from the previous-layer input.
-    The direct pass blends the interpolated raw input and the interpolated previous-layer output.
-    Each direct-pass source has one learnable softmax blend weight.
+    The direct pass is a weighted layer shortcut over the raw input and all previous layer outputs.
     Linear interpolation fits the feature count.
 
     Attributes:
         _linear (torch.nn.Linear): Learnable residual linear layer.
+        _shortcut (WeightedLayerShortcut): Learnable softmax weighted shortcut.
         _activation (torch.nn.Module): Activation after the residual sum.
     """
 
@@ -350,7 +482,7 @@ class ResidualLinear(ResidualLayer):
             output_features (int): Number of output features.
             activation_name (str): Activation after the residual sum.
         """
-        super().__init__()
+        super().__init__(spatial_mode=None)
         self._linear = nn.Linear(input_features, output_features)
         nn.init.normal_(
             self._linear.weight,
@@ -360,26 +492,28 @@ class ResidualLinear(ResidualLayer):
         nn.init.zeros_(self._linear.bias)
         self._activation = make_activation(activation_name)
 
-    def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
-        """Compute the residual output with the blended direct pass added.
+    def forward(
+        self,
+        inputs: Tensor,
+        sources: typing.List[Tensor],
+        shortcut_cache: typing.Optional[typing.Dict[int, Tensor]] = None,
+    ) -> Tensor:
+        """Compute the residual output with the weighted layer shortcut added.
 
         Args:
             inputs (torch.Tensor): Input features from the previous layer.
-            raw_inputs (torch.Tensor): Raw input of the module sequence.
+            sources (list of torch.Tensor): Raw input and previous layer outputs.
+            shortcut_cache (dict): Per-forward cache of resized source tensors.
 
         Returns:
             torch.Tensor: Output features.
         """
         residual = self._linear(inputs)
-        output_features = int(self._linear.out_features)
-        raw_features = raw_inputs.flatten(1)
-        raw_shortcut = _interpolate_features(raw_features, output_features)
-        previous_shortcut = _interpolate_features(inputs, output_features)
-        shortcut = self._combine_shortcuts(raw_shortcut, previous_shortcut)
+        shortcut = self._shortcut(sources, residual, shortcut_cache)
         return self._activation(residual + shortcut)
 
 
-class _RawInputAdapter(nn.Module):
+class _SourceIgnoringAdapter(nn.Module):
     """Adapt a module that takes one input to the residual layer interface.
 
     Attributes:
@@ -395,12 +529,18 @@ class _RawInputAdapter(nn.Module):
         super().__init__()
         self.module = module
 
-    def forward(self, inputs: Tensor, raw_inputs: Tensor) -> Tensor:
+    def forward(
+        self,
+        inputs: Tensor,
+        sources: typing.List[Tensor],
+        shortcut_cache: typing.Optional[typing.Dict[int, Tensor]] = None,
+    ) -> Tensor:
         """Forward the inputs through the wrapped module.
 
         Args:
             inputs (torch.Tensor): Input tensor for the wrapped module.
-            raw_inputs (torch.Tensor): Raw input of the module sequence.
+            sources (list of torch.Tensor): Raw input and previous layer outputs.
+            shortcut_cache (dict): Per-forward cache of resized source tensors.
 
         Returns:
             torch.Tensor: Output tensor.
@@ -409,7 +549,9 @@ class _RawInputAdapter(nn.Module):
 
 
 class ResidualSequential(nn.Module):
-    """A module sequence whose residual layers blend the raw sequence input into the shortcut.
+    """A module sequence whose residual layers use weighted layer shortcuts.
+
+    Each residual layer receives the raw sequence input and all previous module outputs as shortcut sources.
 
     Attributes:
         layers (torch.nn.ModuleList): Wrapped sequence layers.
@@ -423,11 +565,14 @@ class ResidualSequential(nn.Module):
         """
         super().__init__()
         wrapped_layers: list[nn.Module] = []
+        source_count = 1
         for module in modules:
             if isinstance(module, ResidualLayer):
                 wrapped_layers.append(module)
+                module.set_shortcut_source_count(source_count)
             else:
-                wrapped_layers.append(_RawInputAdapter(module))
+                wrapped_layers.append(_SourceIgnoringAdapter(module))
+            source_count += 1
         self.layers = nn.ModuleList(wrapped_layers)
 
     def forward(self, inputs: Tensor) -> Tensor:
@@ -439,7 +584,15 @@ class ResidualSequential(nn.Module):
         Returns:
             torch.Tensor: Output tensor of the last layer.
         """
-        raw_inputs = inputs
-        for layer in self.layers:
-            inputs = layer(inputs, raw_inputs)
-        return inputs
+        outputs = inputs
+        history: typing.List[Tensor] = [inputs]
+        if torch.jit.is_scripting():
+            for layer in self.layers:
+                outputs = layer(outputs, history, None)
+                history.append(outputs)
+        else:
+            shortcut_cache: typing.Dict[int, Tensor] = {}
+            for layer in self.layers:
+                outputs = layer(outputs, history, shortcut_cache)
+                history.append(outputs)
+        return outputs

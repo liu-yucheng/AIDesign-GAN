@@ -89,19 +89,21 @@ welcome:
 
 # Default Neural Network Design
 
-The default generator and discriminator use a ResNet resize-convolution design with weighted direct-pass shortcuts.
+The default generator and discriminator use a weighted layer shortcut (WLS) ResNet resize-convolution design.
 
 The design extends the reference assignment implementation and provides the following library modules:
 
-- `ResidualConvolution` is a resize-convolution layer with a weighted direct-pass shortcut.
-- `ResidualLinear` is a linear layer with a weighted direct-pass shortcut.
-- `ResidualSequential` passes the raw sequence input and the previous-layer output to each residual layer.
+- `WeightedLayerShortcut` is a learnable softmax weighted sum of the raw input and previous layer outputs.
+- `ResidualConvolution` is a resize-convolution layer with a weighted layer shortcut.
+- `ResidualLinear` is a linear layer with a weighted layer shortcut.
+- `ResidualSequential` passes the raw sequence input and all previous layer outputs to each residual layer.
 - `StaticReshape` reshapes a batched tensor into a fixed trailing shape.
 
-Each residual layer has two learnable softmax weights, `raw_input_weight` and `previous_output_weight`.
-The direct pass is `softmax((raw_input_weight, previous_output_weight))[0] * raw_input` plus
-`softmax((raw_input_weight, previous_output_weight))[1] * previous_output`.
-Both weights initialize to the non-zero equal value 0.5.
+For each residual layer, the shortcut is a softmax weighted sum of the raw input and all previous layer outputs.
+Each source has one learnable scalar weight logit.
+The logits start at zero, so all source weights initialize equal.
+Feature counts and tensor shapes are matched with linear interpolation.
+Spatial sizes are matched with bilinear interpolation.
 
 Every residual convolution uses reflection padding by default.
 

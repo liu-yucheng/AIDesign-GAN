@@ -92,27 +92,31 @@ export methods.
 `aidesign_gan/libs/modelers/_helpers.py` provides state loading, TorchScript export, ONNX export, parameter
 initialization, parameter noising, and fairness factor parsing.
 
-# ResNet Resize-Convolution Modules
+# Weighted Layer Shortcut Modules
 
-`aidesign_gan/libs/modelers/residual.py` defines the residual resize-convolution modules.
-The modules extend the reference ResNet design from the AIDesign assignment implementation with weighted direct-pass
+`aidesign_gan/libs/modelers/residual.py` defines the weighted layer shortcut (WLS) resize-convolution modules.
+The modules extend the reference ResNet design from the AIDesign assignment implementation with weighted layer
 shortcuts.
 
 The public modules are:
 
-- `ResidualConvolution` is a resize-convolution layer with a weighted direct-pass shortcut.
-- `ResidualLinear` is a linear layer with a weighted direct-pass shortcut.
-- `ResidualSequential` passes the raw sequence input and the previous-layer output to each residual layer.
+- `WeightedLayerShortcut` is a learnable softmax weighted sum of the raw input and previous layer outputs.
+- `ResidualConvolution` is a resize-convolution layer with a weighted layer shortcut.
+- `ResidualLinear` is a linear layer with a weighted layer shortcut.
+- `ResidualSequential` passes the raw sequence input and all previous layer outputs to each residual layer.
 - `StaticReshape` reshapes a batched tensor into a fixed trailing shape.
 
-The package exports `ResidualConvolution`, `ResidualLinear`, and `ResidualSequential` from `aidesign_gan.libs.modelers`.
+The package exports `WeightedLayerShortcut`, `ResidualConvolution`, `ResidualLinear`, and `ResidualSequential`
+from `aidesign_gan.libs.modelers`.
 
-## Direct-Pass Shortcut
+## Weighted Layer Shortcut
 
-Each residual layer has two learnable scalar parameters, `raw_input_weight` and `previous_output_weight`.
-The shortcut uses the softmax of the two weights as blend coefficients.
-The direct pass is the weighted sum of the processed raw input and the processed previous-layer output.
-Both weights start at 0.5, so both parameters are non-zero and the initial blend coefficients are equal.
+Each residual layer has one learnable scalar parameter for each shortcut source.
+The shortcut uses the softmax of the source parameters as the blend coefficients.
+The direct pass is the weighted sum of the processed raw input and all processed previous layer outputs.
+All source parameters start at zero, so all initial blend coefficients are equal.
+Feature counts and tensor shapes are matched with linear interpolation.
+Spatial sizes are matched with bilinear interpolation.
 
 ## ResidualConvolution
 
@@ -120,24 +124,21 @@ The layer resizes the previous-layer input with bilinear interpolation when `res
 The learnable residual is a 3 by 3 convolution with stride 1 and padding 1.
 The convolution uses reflection padding by default.
 The residual branch applies batch normalization and an activation.
-The direct pass resizes the raw input and the previous-layer output spatially.
-The direct pass interpolates the channel counts of both shortcut sources linearly to match the output channel count.
-The direct pass blends both shortcut sources with the softmax weights and has no other learnable parameter.
-The layer adds the residual and the direct pass and applies the activation.
+The weighted layer shortcut matches each source to the residual spatial size and channel count.
+The layer adds the residual and the weighted layer shortcut and applies the activation.
 
 ## ResidualLinear
 
 The layer computes a learnable linear residual from the previous-layer input.
-The direct pass flattens the raw input of the module sequence and interpolates its feature count linearly.
-The direct pass also interpolates the feature count of the previous-layer output linearly.
-The direct pass blends both shortcut sources with the softmax weights and has no other learnable parameter.
-The layer adds the residual and the direct pass and applies the activation.
+The weighted layer shortcut flattens each source and matches its feature count with linear interpolation.
+The layer adds the residual and the weighted layer shortcut and applies the activation.
 
 ## ResidualSequential
 
 The sequence stores the raw input tensor before it applies the first layer.
-Each residual layer receives the previous-layer output and the raw input tensor.
+Each residual layer receives the previous-layer output and the list of raw input and previous module outputs.
 Modules that are not residual layers receive only the previous-layer output.
+The sequence appends each module output to the shortcut history.
 
 ## Default Generator
 

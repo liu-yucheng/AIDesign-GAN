@@ -1,7 +1,7 @@
 # ruff: noqa: F821
 # AIDesign-GAN default discriminator structure.
 # Residual resize-convolution neural network.
-# Each residual layer blends the raw input and the previous layer output in the shortcut.
+# Each residual layer blends the raw input and all previous layer outputs in a weighted layer shortcut.
 
 from torch import nn
 

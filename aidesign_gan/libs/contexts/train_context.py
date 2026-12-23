@@ -207,6 +207,14 @@ class TrainContext(_Context):
         ref_batch = None
         """A reference batch."""
 
+    class Progress(_DotDict):
+        """Training progress."""
+
+        completed_epoch_count = 0
+        """Total completed epoch count."""
+        iteration_boundaries = None
+        """Cumulative epoch counts at iteration starts."""
+
     class Collapses(_DotDict):
         """Training collapses."""
 
@@ -256,6 +264,159 @@ class TrainContext(_Context):
         """Reference noises."""
         self.collapses = type(self).Collapses()
         """Training collapses."""
+        self.progress = type(self).Progress()
+        """Training progress."""
+        self.progress.completed_epoch_count = 0
+        self.progress.iteration_boundaries = []
+
+    def export_training_state(self):
+        """Exports training loop information for a checkpoint.
+
+        Returns:
+            training_state: the training loop information
+        """
+        loops = self.loops
+        latest = self.latest
+
+        def float_or_none(value):
+            """Converts an optional numeric value to a float or None."""
+            if value is None:
+                return None
+            # end if
+
+            return float(value)
+
+        training_state = {
+            "completed_epoch_count": int(self.progress.completed_epoch_count),
+            "iteration_boundaries": [float(value) for value in self.progress.iteration_boundaries],
+            "mode": self.mode,
+            "random": {
+                "mode": self.rand.mode,
+                "seed": self.rand.seed,
+            },
+            "loops": {
+                "iter_count": loops.iter_.count,
+                "iter_index": loops.iter_.index,
+                "epoch_count": loops.epoch.count,
+                "epoch_index": loops.epoch.index,
+                "train_count": loops.train.count,
+                "train_index": loops.train.index,
+                "valid_count": loops.valid.count,
+                "valid_index": loops.valid.index,
+                "rb_max": loops.rb.max,
+                "rb_d": loops.rb.d,
+                "rb_g": loops.rb.g,
+                "es_max": loops.es.max,
+                "es_d": loops.es.d,
+                "es_g": loops.es.g,
+                "noise_before_iter": loops.noise_models.before_iter,
+                "noise_before_epoch": loops.noise_models.before_epoch,
+                "noise_save_noised": loops.noise_models.save_noised,
+                "retrial_index": loops.retrial.index,
+                "retrial_max_count": loops.retrial.max_count,
+                "retrial_delay": loops.retrial.delay,
+            },
+            "latest": {
+                "dx": float_or_none(latest.dx),
+                "ldr": float_or_none(latest.ldr),
+                "dgz": float_or_none(latest.dgz),
+                "ldf": float_or_none(latest.ldf),
+                "ldcr": float_or_none(latest.ldcr),
+                "ldcf": float_or_none(latest.ldcf),
+                "ld": float_or_none(latest.ld),
+                "dx2": float_or_none(latest.dx2),
+                "lgr": float_or_none(latest.lgr),
+                "dgz2": float_or_none(latest.dgz2),
+                "lgf": float_or_none(latest.lgf),
+                "lgcr": float_or_none(latest.lgcr),
+                "lgcf": float_or_none(latest.lgcf),
+                "lg": float_or_none(latest.lg),
+            },
+            "losses": {
+                "train": {
+                    "d": [float(value) for value in self.losses.train.d],
+                    "g": [float(value) for value in self.losses.train.g],
+                },
+                "valid": {
+                    "d": [float(value) for value in self.losses.valid.d],
+                    "g": [float(value) for value in self.losses.valid.g],
+                },
+            },
+            "bests": {
+                "d": float_or_none(self.bests.d),
+                "g": float_or_none(self.bests.g),
+            },
+            "rbs": {
+                "d": [[int(pair[0]), int(pair[1])] for pair in self.rbs.d],
+                "g": [[int(pair[0]), int(pair[1])] for pair in self.rbs.g],
+            },
+            "collapses": {
+                "epochs": [[int(pair[0]), int(pair[1])] for pair in self.collapses.epochs],
+                "batch_count": int(self.collapses.batch_count),
+                "max_loss": float(self.collapses.max_loss),
+                "batch_prop": float(self.collapses.batch_prop),
+                "max_batch_count": int(self.collapses.max_batch_count),
+            },
+            "labels": {
+                "real": float(self.labels.real),
+                "fake": float(self.labels.fake),
+            },
+        }
+        return training_state
+
+    def import_training_state(self, training_state):
+        """Imports training loop information from a checkpoint.
+
+        Args:
+            training_state: the training loop information
+        """
+        if not isinstance(training_state, dict):
+            return
+        # end if
+
+        self.progress.completed_epoch_count = int(training_state.get("completed_epoch_count", 0))
+        boundaries = training_state.get("iteration_boundaries", [])
+        self.progress.iteration_boundaries = [float(value) for value in boundaries]
+
+        latest = training_state.get("latest", {})
+
+        for key in [
+            "dx",
+            "ldr",
+            "dgz",
+            "ldf",
+            "ldcr",
+            "ldcf",
+            "ld",
+            "dx2",
+            "lgr",
+            "dgz2",
+            "lgf",
+            "lgcr",
+            "lgcf",
+            "lg",
+        ]:
+            setattr(self.latest, key, latest.get(key, None))
+        # end for
+
+        losses = training_state.get("losses", {})
+        train_losses = losses.get("train", {})
+        valid_losses = losses.get("valid", {})
+        self.losses.train.d = [float(value) for value in train_losses.get("d", [])]
+        self.losses.train.g = [float(value) for value in train_losses.get("g", [])]
+        self.losses.valid.d = [float(value) for value in valid_losses.get("d", [])]
+        self.losses.valid.g = [float(value) for value in valid_losses.get("g", [])]
+
+        bests = training_state.get("bests", {})
+        self.bests.d = bests.get("d", None)
+        self.bests.g = bests.get("g", None)
+
+        rbs = training_state.get("rbs", {})
+        self.rbs.d = [tuple(pair) for pair in rbs.get("d", [])]
+        self.rbs.g = [tuple(pair) for pair in rbs.get("g", [])]
+
+        collapses = training_state.get("collapses", {})
+        self.collapses.epochs = [tuple(pair) for pair in collapses.get("epochs", [])]
 
     def find_dataset_path(self, dataset_path_arg):
         """Finds the dataset path to use.
@@ -538,18 +699,45 @@ class TrainContext(_Context):
         _ = mconfig
 
         mode = cconfig["training"]["mode"]
+        self.mode = mode
 
         if mode == "new":
-            self.mods.d.save()
-            self.mods.g.save()
+            training_state = self.export_training_state()
+            self.mods.d.save(
+                training_state=training_state,
+                epoch_number=0,
+                reset_history=True,
+            )
+            self.mods.g.save(
+                training_state=training_state,
+                epoch_number=0,
+                reset_history=True,
+            )
         elif mode == "resume":
             self.mods.d.load()
             self.mods.g.load()
+            training_state = self.mods.g.loaded_training_state
+
+            if training_state is None:
+                training_state = self.mods.d.loaded_training_state
+            # end if
+
+            if training_state is not None:
+                self.import_training_state(training_state)
+            else:
+                training_state = self.export_training_state()
+                self.mods.d.save(
+                    training_state=training_state,
+                    epoch_number=self.mods.d.saved_epoch_number,
+                )
+                self.mods.g.save(
+                    training_state=training_state,
+                    epoch_number=self.mods.g.saved_epoch_number,
+                )
+            # end if
         else:
             raise ValueError(f"Unknown training mode {mode}")
         # end if
-
-        self.mode = mode
 
     def setup_labels(self, dataset_path=None, model_path=None, cconfig=None, mconfig=None):
         """Sets up the labels.
@@ -730,6 +918,9 @@ class TrainContext(_Context):
         self.collapses.max_loss = max_loss
         self.collapses.batch_prop = float(percents_of_batches / 100)
         self.collapses.max_batch_count = int(self.collapses.batch_prop * self.data.train.batch_count)
+
+        self.progress.completed_epoch_count = 0
+        self.progress.iteration_boundaries = []
 
     def setup_noises(self, dataset_path=None, model_path=None, cconfig=None, mconfig=None):
         """Sets up self.noises.

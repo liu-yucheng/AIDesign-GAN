@@ -27,6 +27,9 @@ _jit_save = jit.save
 _jit_script = jit.script
 _join = ospath.join
 _makedirs = os.makedirs
+_remove = os.remove
+_replace = os.replace
+_splitext = ospath.splitext
 _Module = nn.Module
 _normal_inplace = nn_init.normal_
 _onnx_export = onnx.export
@@ -42,6 +45,12 @@ _torch_randn = torch.randn
 _torch_save = torch.save
 _torch_zeros_like = torch.zeros_like
 _Union = typing.Union
+
+CHECKPOINT_FORMAT_VERSION = 1
+"""Checkpoint format version."""
+
+EPOCH_STATE_HISTORY_COUNT = 2
+"""Number of previous epoch state files to keep beside the latest state file."""
 
 
 def load_state_dict(loc, obj, save_dev=None, run_dev=None, optim=False):
@@ -659,6 +668,156 @@ def find_save_locs(model_path, config):
 
     results = state_loc, optim_loc
     return results
+
+
+def find_previous_state_locations(state_loc):
+    """Finds the previous epoch state files beside the latest state file.
+
+    Args:
+        state_loc: the latest state file location
+
+    Returns:
+        result: a list of previous state file locations from newest to oldest
+    """
+    state_loc = str(state_loc)
+    stem, suffix = _splitext(state_loc)
+    result = []
+
+    for index in range(1, EPOCH_STATE_HISTORY_COUNT + 1):
+        previous_loc = f"{stem}_prev_{index}{suffix}"
+        result.append(previous_loc)
+    # end for
+
+    return result
+
+
+def clear_checkpoint_files(state_loc):
+    """Removes the latest and previous epoch checkpoint files.
+
+    Args:
+        state_loc: the latest state file location
+    """
+    state_loc = str(state_loc)
+    locs = [state_loc]
+    locs.extend(find_previous_state_locations(state_loc))
+
+    for loc in locs:
+        if _exists(loc):
+            _remove(loc)
+    # end for
+
+
+def rotate_checkpoint_files(state_loc):
+    """Shifts the latest and previous epoch checkpoint files down by one slot.
+
+    Args:
+        state_loc: the latest state file location
+    """
+    state_loc = str(state_loc)
+    previous_locs = find_previous_state_locations(state_loc)
+    oldest_loc = previous_locs[-1]
+
+    if _exists(oldest_loc):
+        _remove(oldest_loc)
+    # end if
+
+    for index in range(len(previous_locs) - 1, 0, -1):
+        source_loc = previous_locs[index - 1]
+        destination_loc = previous_locs[index]
+
+        if _exists(source_loc):
+            _replace(source_loc, destination_loc)
+        # end if
+    # end for
+
+    if _exists(state_loc):
+        _replace(state_loc, previous_locs[0])
+    # end if
+
+
+def load_checkpoint(loc, model, optim, save_dev, run_dev):
+    """Loads a model checkpoint with optimizer and training loop information.
+
+    Args:
+        loc: a checkpoint location
+        model: a target model
+        optim: an optional target optimizer
+        save_dev: a saving device
+        run_dev: a running device
+
+    Returns:
+        result: a tuple that contains the following items
+        training_state: optional training loop information
+        epoch_number: optional epoch number
+        has_optimizer_state: whether the checkpoint contained optimizer state
+    """
+    loc = str(loc)
+    loaded = _torch_load(loc, map_location="cpu", weights_only=True)
+    is_checkpoint = isinstance(loaded, dict) and "model_state_dict" in loaded
+
+    if is_checkpoint:
+        model_state = loaded["model_state_dict"]
+        optimizer_state = loaded.get("optimizer_state_dict")
+        training_state = loaded.get("training_state")
+        epoch_number = loaded.get("epoch")
+    else:
+        model_state = loaded
+        optimizer_state = None
+        training_state = None
+        epoch_number = None
+    # end if
+
+    model.to(save_dev)
+    model.load_state_dict(model_state)
+    model.to(run_dev)
+
+    has_optimizer_state = False
+
+    if optim is not None and optimizer_state is not None:
+        optim.load_state_dict(optimizer_state)
+        has_optimizer_state = True
+    # end if
+
+    result = training_state, epoch_number, has_optimizer_state
+    return result
+
+
+def save_checkpoint(model, optim, loc, training_state, epoch_number, save_dev, run_dev):
+    """Saves a model checkpoint with optimizer and training loop information.
+
+    Args:
+        model: a source model
+        optim: an optional source optimizer
+        loc: a checkpoint location
+        training_state: optional training loop information
+        epoch_number: an optional epoch number
+        save_dev: a saving device
+        run_dev: a running device
+    """
+    loc = str(loc)
+    loc_parent = _dirname(loc)
+
+    if not _exists(loc_parent):
+        _makedirs(loc_parent)
+    # end if
+
+    model.to(save_dev)
+
+    if optim is not None:
+        optimizer_state = optim.state_dict()
+    else:
+        optimizer_state = None
+    # end if
+
+    checkpoint = {
+        "format_version": CHECKPOINT_FORMAT_VERSION,
+        "epoch": epoch_number,
+        "model_state_dict": model.state_dict(),
+        "optimizer_state_dict": optimizer_state,
+        "training_state": training_state,
+    }
+    _torch_save(checkpoint, loc)
+    model.to(run_dev)
 
 
 def find_batch_means(batch):

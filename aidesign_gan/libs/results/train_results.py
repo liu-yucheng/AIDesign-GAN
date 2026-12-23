@@ -933,10 +933,16 @@ class TrainResults(_Results):
         c: _TrainContext = self.find_context(context)
 
         iteration = c.loops.iter_.index
-        epoch_count, epoch = c.loops.epoch.count, c.loops.epoch.index
+        epoch_count = c.loops.epoch.count
 
-        epoch_list = list(range(1, epoch_count * iteration + epoch + 2))
-        iter_x_list = [epoch_count * x + 0.5 for x in range(iteration + 1)]
+        epoch_list = list(range(1, len(c.losses.train.d) + 1))
+
+        if len(c.progress.iteration_boundaries) > 0:
+            iter_x_list = [value + 0.5 for value in c.progress.iteration_boundaries]
+        else:
+            iter_x_list = [epoch_count * x + 0.5 for x in range(iteration + 1)]
+        # end if
+
         rb_x_list = [epoch_count * x[0] + x[1] + 1 + 0.5 for x in c.rbs.d]
         collapse_x_list = [epoch_count * x[0] + x[1] + 1 for x in c.collapses.epochs]
 
@@ -996,10 +1002,16 @@ class TrainResults(_Results):
         c: _TrainContext = self.find_context(context)
 
         iteration = c.loops.iter_.index
-        epoch_count, epoch = c.loops.epoch.count, c.loops.epoch.index
+        epoch_count = c.loops.epoch.count
 
-        epoch_list = list(range(1, epoch_count * iteration + epoch + 2))
-        iter_x_list = [epoch_count * x + 0.5 for x in range(iteration + 1)]
+        epoch_list = list(range(1, len(c.losses.train.g) + 1))
+
+        if len(c.progress.iteration_boundaries) > 0:
+            iter_x_list = [value + 0.5 for value in c.progress.iteration_boundaries]
+        else:
+            iter_x_list = [epoch_count * x + 0.5 for x in range(iteration + 1)]
+        # end if
+
         rb_x_list = [epoch_count * x[0] + x[1] + 1 + 0.5 for x in c.rbs.g]
         collapse_x_list = [epoch_count * x[0] + x[1] + 1 for x in c.collapses.epochs]
 

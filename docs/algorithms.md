@@ -413,3 +413,81 @@ Available: https://arxiv.org/abs/2603.15031
 
 [4] T. Karras, M. Aittala, T. Aila, and S. Laine. (Jun. 2022). Elucidating the Design Space of Diffusion-Based
 Generative Models. arXiv [Online]. Available: https://arxiv.org/abs/2206.00364
+
+# FM Algorithms
+
+# Optimal-Transport Conditional Flow Matching
+
+Flow matching trains a continuous normalizing flow by regressing a velocity field without simulating the ODE during
+training (Lipman et al., 2022; Liu et al., 2022; Tong et al., 2023).
+The implementation uses the linear interpolant between a standard normal noise sample `x_0` and a clean image `x_1`:
+
+$$
+x_t = (1 - t) x_0 + t x_1, \quad t \in [0, 1]
+$$
+
+The conditional target velocity is constant along the straight path:
+
+$$
+u_t(x_t \mid x_0, x_1) = x_1 - x_0
+$$
+
+The training objective is the mean squared velocity error:
+
+$$
+L_{CFM}(\theta) = \mathbb{E}_{t, x_0, x_1} \left\| v_\theta(x_t, t) - (x_1 - x_0) \right\|^2
+$$
+
+# Logit-Normal Time Sampling
+
+The training time follows a shifted logit-normal distribution (Esser et al., 2024):
+
+$$
+\text{logit}(t) \sim \mathcal{N}(m, s^2), \qquad t' = \frac{r t}{1 + (r - 1) t}
+$$
+
+The default configuration uses `m = 0`, `s = 1`, and `r = 1` for 32 by 32 pixel data.
+The shift `r` moves more training weight toward the data end for larger image resolutions.
+
+# Velocity Prediction Network
+
+The velocity network uses the MDT Diffusion Transformer encoder-decoder with AdaLN-Zero conditioning and Full
+Attention Residuals in `aid_in.fm.libs.modelers`.
+Each decoder block starts as the identity map because the modulation projections and output layer initialize to zero.
+The forward pass receives the interpolant state and the continuous flow time and returns the predicted velocity.
+
+# Sampling
+
+Generation integrates the learned velocity from noise time zero to data time one with a deterministic ODE solver:
+
+$$
+x_{t + \Delta t} = x_t + \Delta t \, v_\theta(x_t, t)
+$$
+
+The implementation supports first-order Euler steps and second-order Heun steps.
+It also supports a linear time grid and an ease-in-out time profile (Bondar and Babenko, 2026).
+
+# Exponential Moving Average And Learning Rate Schedule
+
+The flow matching modeler maintains an exponential moving average of the model weights for sampling and export.
+The default configuration uses a cosine learning rate schedule with warmup and a minimum learning rate ratio.
+
+# References
+
+[1] Y. Lipman, R. T. Q. Chen, H. Ben-Hamu, M. Nickel, and M. Le. (Oct. 2022). Flow Matching for Generative Modeling.
+arXiv [Online]. Available: https://arxiv.org/abs/2210.02747
+
+[2] X. Liu, C. Gong, and Q. Liu. (Sep. 2022). Flow Straight and Fast: Learning to Generate and Transfer Data with
+Rectified Flow. arXiv [Online]. Available: https://arxiv.org/abs/2209.03003
+
+[3] A. Tong et al. (Feb. 2023). Improving and Generalizing Flow-Based Generative Models with Minibatch Optimal
+Transport. arXiv [Online]. Available: https://arxiv.org/abs/2302.00482
+
+[4] P. Esser et al. (Mar. 2024). Scaling Rectified Flow Transformers for High-Resolution Image Synthesis. arXiv
+[Online]. Available: https://arxiv.org/abs/2403.03206
+
+[5] N. Ma et al. (Jan. 2024). SiT: Exploring Flow and Diffusion-based Generative Models with Scalable Interpolant
+Transformers. arXiv [Online]. Available: https://arxiv.org/abs/2401.08740
+
+[6] V. Bondar and V. Babenko. (Dec. 2026). Velocity-Profile Rescheduling of Pretrained Flow-Matching Image Generators
+at Small Step Budgets. arXiv [Online]. Available: https://arxiv.org/abs/2612.24199

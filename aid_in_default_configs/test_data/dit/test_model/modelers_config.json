@@ -1,0 +1,47 @@
+{
+    "denoiser": {
+        "image_resolution": 16,
+        "image_channel_count": 3,
+        "patch_size": 4,
+        "hidden_size": 32,
+        "encoder_depth": 1,
+        "decoder_depth": 2,
+        "head_count": 4,
+        "mlp_ratio": 2.0,
+        "time_embedding_feature_count": 32,
+        "sigma_min": 0.001,
+        "sigma_max": 80.0,
+        "sigma_data": 0.5,
+        "noise_location": 0.0,
+        "noise_scale": 1.0,
+        "struct_name": "denoiser_struct.py",
+        "state_name": "model_saves/denoiser_state.pt",
+        "optim_name": "model_saves/denoiser_optim.pt",
+        "adamw_optimizer": {
+            "learning_rate": 0.0001,
+            "beta1": 0.9,
+            "beta2": 0.999,
+            "weight_decay": 0.0
+        },
+        "params_init": {
+            "conv": {
+                "weight_mean": 0,
+                "weight_std": 0.02,
+                "bias_mean": 0,
+                "bias_std": 0.0002
+            },
+            "batch_norm": {
+                "weight_mean": 1,
+                "weight_std": 0.02,
+                "bias_mean": 0,
+                "bias_std": 0.0002
+            },
+            "others": {
+                "weight_mean": 0,
+                "weight_std": 0.02,
+                "bias_mean": 0,
+                "bias_std": 0.0002
+            }
+        }
+    }
+}

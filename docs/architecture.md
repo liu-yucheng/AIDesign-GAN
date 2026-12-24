@@ -1,178 +1,161 @@
-# AIDesign-GAN Architecture
+# AIDesign-In-Modeling Architecture
 
 # Package Layout
 
 ```text
-aidesign_gan/
+aid_in/
   __init__.py
   exes/
-    gan.py
-    gan_create.py
-    gan_dataset.py
-    gan_export.py
-    gan_generate.py
-    gan_help.py
-    gan_info.py
-    gan_model.py
-    gan_reset.py
-    gan_status.py
-    gan_train.py
-    gan_welcome.py
+    __init__.py
+    aid_in.py
+    aid_in_help.py
+    aid_in_info.py
   libs/
-    algos/
-    contexts/
-    coords/
-    modelers/
-    results/
-    configs.py
+    __init__.py
     defaults.py
-    optims.py
+    evaluation.py
     pack_info.py
-    statuses.py
-    structs.py
-    utils.py
+  gan/
+    __init__.py
+    exes/
+    libs/
+    tests/
+  ddpm/
+    __init__.py
+    exes/
+    libs/
+    tests/
+  dit/
+    __init__.py
+    exes/
+    libs/
+    tests/
   tests/
-    test_as_blackbox.py
-aidesign_gan_default_configs/
+    test_evaluation_metrics.py
+    test_unified_cli.py
+aid_in_default_configs/
   app_data/
   gan_export/
   gan_model/
+  ddpm_export/
+  ddpm_model/
+  dit_export/
+  dit_model/
   test_data/
+    gan/
+    ddpm/
+    dit/
 docs/
 ```
 
 # Command Layer
 
-`aidesign_gan/exes/gan.py` is the main command entry point.
-It reads the first argument and dispatches to one command executable in `aidesign_gan/exes/`.
+`aid_in/exes/aid_in.py` is the unified command entry point.
+It reads the first argument, selects a model group, and dispatches the remaining arguments to the model group
+executable.
 
-Each command executable reads the app data from `.aidesign_gan_app_data/`.
-The default app data files are in `aidesign_gan_default_configs/app_data/`.
+The model group executables are:
 
-# Library Layer
+- `aid_in/gan/exes/gan.py` for the `aid-in gan <command> ...` commands.
+- `aid_in/ddpm/exes/ddpm.py` for the `aid-in ddpm <command> ...` commands.
+- `aid_in/dit/exes/dit.py` for the `aid-in dit <command> ...` commands.
 
-`aidesign_gan/libs/configs.py` defines and verifies the coordinate configuration and modeler configuration classes.
+`aid_in/exes/aid_in_help.py` and `aid_in/exes/aid_in_info.py` implement the top-level help and info commands.
 
-`aidesign_gan/libs/accelerations.py` configures the PyTorch acceleration settings for the aggressive acceleration
-switch. The `true` value targets maximum speed, and the `false` value targets exact reproducibility. It also selects
-automatic mixed precision on supported CUDA devices.
+Each model group executable dispatches to its child command modules in its `exes/` directory.
+Each child command reads the app data from `.aid_in_appdata/`.
+The default app data files are in `aid_in_default_configs/app_data/`.
 
-`aidesign_gan/libs/contexts/` holds context objects for training, generation, and export.
-A context object holds the resolved configuration, random seed, hardware device, dataset or noise batches, and
-modelers.
+# Shared Library Layer
 
-`aidesign_gan/libs/coords/` holds the training, generation, and export coordinators.
-A coordinator prepares the context, runs the session, and writes the results and logs.
+`aid_in/libs/defaults.py` defines the unified repository paths for the default configurations, app data, and test
+data.
 
-`aidesign_gan/libs/algos/` holds the training algorithms.
-Each algorithm updates the generator and discriminator modelers with the configured loss and optimizer.
+`aid_in/libs/pack_info.py` reads the unified `aid-in` package metadata at runtime.
 
-`aidesign_gan/libs/modelers/` holds the modeler classes and model helper functions.
+`aid_in/libs/evaluation.py` implements the shared evaluation metrics helper.
+The helper compares training and generated image tensors and writes the metric JSON file, the metric CSV file, and
+the histogram comparison figure.
 
-`aidesign_gan/libs/results/` writes logs, plots, and image grids.
+# GAN Subpackage
 
-`aidesign_gan/libs/optims.py` implements the predictive Adam optimizer.
+`aid_in/gan/libs/configs.py` defines and verifies the coordinate configuration and modeler configuration classes.
+`aid_in/gan/libs/contexts/` holds context objects for training, generation, and export.
+`aid_in/gan/libs/coords/` holds the training, generation, and export coordinators.
+`aid_in/gan/libs/algos/` holds the `alt_sgd_algo`, `pred_alt_sgd_algo`, and `fair_pred_alt_sgd_algo` training
+algorithms.
+`aid_in/gan/libs/modelers/` holds the modeler classes and the weighted layer shortcut residual modules.
+`aid_in/gan/libs/results/` writes logs, plots, and image grids.
+`aid_in/gan/libs/optims.py` implements the predictive Adam optimizer.
+`aid_in/gan/libs/statuses.py` defines the status files in the app data folder.
+`aid_in/gan/libs/structs.py` loads the Python structure fragment.
 
-`aidesign_gan/libs/statuses.py` defines the status files in the app data folder.
+`Modeler` is the base class for the generator and discriminator modelers.
+`GenModeler` owns the generator model and training methods.
+`DiscModeler` owns the discriminator model and training methods.
+`aid_in/gan/libs/modelers/residual.py` provides `WeightedLayerShortcut`, `ResidualConvolution`, `ResidualLinear`,
+`ResidualSequential`, and `StaticReshape`.
 
-`aidesign_gan/libs/structs.py` loads the Python structure fragment.
+The default generator maps a `3 x 8 x 8` noise tensor to a `3 x 64 x 64` image.
+The default discriminator maps a `3 x 64 x 64` image to a `1 x 1 x 1` label.
+Every residual convolution uses reflection padding by default.
 
-`aidesign_gan/libs/utils.py` provides JSON input and output helpers and a dot-access dictionary.
+# DDPM Subpackage
 
-# Modeler Layer
+`aid_in/ddpm/libs/configs.py` defines and verifies the coordinator, modeler, export, and format configuration classes.
+`aid_in/ddpm/libs/diffusion.py` implements the linear and cosine beta schedules, the forward noising equation, the
+clean image estimate, evenly spaced sampling indices, and the reverse transition.
+`aid_in/ddpm/libs/contexts/` holds context objects for training, generation, and export.
+`aid_in/ddpm/libs/coords/` holds the training, generation, and export coordinators.
+`aid_in/ddpm/libs/algos/` holds the `DenoisingDiffusionAlgo` training algorithm.
+`aid_in/ddpm/libs/modelers/` holds the modeler classes, the residual resize-convolution modules, and the residual
+U-Net denoiser.
+`aid_in/ddpm/libs/results/` writes logs, plots, and image grids.
 
-`Modeler` in `aidesign_gan/libs/modelers/modeler.py` is the base class for the generator and discriminator modelers.
-It applies the parameter initialization, creates the optimizer, applies parameter noise, and provides load, save, and
-export methods.
+`aid_in/ddpm/libs/modelers/denoising_unet.py` defines the weighted layer shortcut residual U-Net denoiser.
+The denoiser uses four resolution levels with channel multipliers `[1, 2, 2, 4]`.
+Each resolution level has two timed residual convolution blocks.
+Each down stage, bottleneck, and up stage shares one shortcut history across its residual layers.
+The default denoiser maps a noisy `3 x 64 x 64` image and a timestep index to a `3 x 64 x 64` predicted noise tensor.
 
-`GenModeler` in `aidesign_gan/libs/modelers/gen_modeler.py` owns the generator model and training methods.
-
-`DiscModeler` in `aidesign_gan/libs/modelers/disc_modeler.py` owns the discriminator model and training methods.
-
-`aidesign_gan/libs/modelers/_helpers.py` provides state loading, TorchScript export, ONNX export, parameter
-initialization, parameter noising, and fairness factor parsing.
-
-# Weighted Layer Shortcut Modules
-
-`aidesign_gan/libs/modelers/residual.py` defines the weighted layer shortcut (WLS) resize-convolution modules.
-The modules extend the reference ResNet design from the AIDesign assignment implementation with weighted layer
-shortcuts.
-
-The public modules are:
-
-- `WeightedLayerShortcut` is a learnable softmax weighted sum of the raw input and previous layer outputs.
-- `ResidualConvolution` is a resize-convolution layer with a weighted layer shortcut.
-- `ResidualLinear` is a linear layer with a weighted layer shortcut.
-- `ResidualSequential` passes the raw sequence input and all previous layer outputs to each residual layer.
-- `StaticReshape` reshapes a batched tensor into a fixed trailing shape.
-
-The package exports `WeightedLayerShortcut`, `ResidualConvolution`, `ResidualLinear`, and `ResidualSequential`
-from `aidesign_gan.libs.modelers`.
-
-## Weighted Layer Shortcut
-
-Each residual layer has one learnable scalar parameter for each shortcut source.
-The shortcut uses the softmax of the source parameters as the blend coefficients.
-The direct pass is the weighted sum of the processed raw input and all processed previous layer outputs.
-All source parameters start at zero, so all initial blend coefficients are equal.
-Feature counts and tensor shapes are matched with linear interpolation.
-Spatial sizes are matched with bilinear interpolation.
-
-## ResidualConvolution
-
-The layer resizes the previous-layer input with bilinear interpolation when `resize_factor` is not 1.0.
-The learnable residual is a 3 by 3 convolution with stride 1 and padding 1.
-The convolution uses reflection padding by default.
-The residual branch applies batch normalization and an activation.
-The weighted layer shortcut matches each source to the residual spatial size and channel count.
-The layer adds the residual and the weighted layer shortcut and applies the activation.
-
-## ResidualLinear
-
-The layer computes a learnable linear residual from the previous-layer input.
-The weighted layer shortcut flattens each source and matches its feature count with linear interpolation.
-The layer adds the residual and the weighted layer shortcut and applies the activation.
-
-## ResidualSequential
-
-The sequence stores the raw input tensor before it applies the first layer.
-Each residual layer receives the previous-layer output and the list of raw input and previous module outputs.
-Modules that are not residual layers receive only the previous-layer output.
-The sequence appends each module output to the shortcut history.
-
-## Default Generator
-
-The default generator flattens the `3 x 8 x 8` noise input and maps it through four `ResidualLinear` layers to a
-`160 x 4 x 4` feature map.
-It then applies the reference decoder convolution schedule.
-The decoder schedule upsamples from 4 by 4 to 8 by 8, 16 by 16, and 32 by 32.
-A final `ResidualConvolution` resizes the 32 by 32 map to the configured image resolution.
-The default configuration uses a 64 by 64 output with a 2.0 resize factor.
-The final layer has no activation before the `Tanh` output.
-
-## Default Discriminator
-
-The default discriminator applies a `ResidualConvolution` with a 0.5 resize factor to map the 64 by 64 input to 32 by
-32.
-It then applies the reference encoder convolution schedule.
-The encoder downsamples from 32 by 32 to 16 by 16, 8 by 8, and 4 by 4.
-It flattens the `160 x 4 x 4` feature map and applies three `ResidualLinear` layers.
-A linear head produces the label values and a `Sigmoid` activation maps them to the range from 0 to 1.
-`StaticReshape` restores the label shape to `(label_channel_count, label_resolution, label_resolution)`.
-
-## Feature Map Scale
-
-The structure files scale the reference channel counts by `feature_map_count / 64`.
-The default `feature_map_count` is 64, so the default model uses the exact reference channel counts.
-
-## Export Support
-
-The residual modules support TorchScript scripting and ONNX export.
-The interpolations use fixed channel and feature dimensions that the exporters can convert.
-The export helper uses the legacy ONNX exporter with opset version 18.
-
-# Result Folders
-
-Training writes plots, logs, and images to `Training-Results/`.
+Training writes plots, logs, and denoising previews to `Training-Results/`.
+Training writes evaluation results to `Evaluation/`.
+The evaluation results include `training_vs_generated_25_5x5.png`, `evaluation_metrics.json`,
+`evaluation_metrics.csv`, and `training_vs_generated_histograms.png`.
 Generation writes image grids and logs to `Generation-Results/`.
 Export writes the model files, configuration files, preview image, and logs to the export folder.
+
+# DiT Subpackage
+
+`aid_in/dit/libs/configs.py` defines and verifies the coordinator, modeler, export, and format configuration classes.
+`aid_in/dit/libs/diffusion.py` implements the continuous-time MDT diffusion helper, log-logistic noise level
+sampling, Karras preconditioning weights, the exponential sigma schedule, and the deterministic DDIM step.
+`aid_in/dit/libs/contexts/` holds context objects for training, generation, and export.
+`aid_in/dit/libs/coords/` holds the training, generation, and export coordinators.
+`aid_in/dit/libs/algos/` holds the `DenoisingDiffusionAlgo` training algorithm.
+`aid_in/dit/libs/modelers/` holds the modeler classes, the interpolation helper, the Attention Residuals module,
+the DiT blocks, and the MDT Diffusion Transformer denoiser.
+`aid_in/dit/libs/results/` writes logs, plots, and image grids.
+
+`aid_in/dit/libs/modelers/mdt_model.py` defines the MDT Diffusion Transformer denoiser.
+`aid_in/dit/libs/modelers/attention_residuals.py` defines the Full Attention Residuals module.
+`aid_in/dit/libs/modelers/dit_model.py` holds the shared attention, feed-forward, patch embedding, and position
+modules and the earlier Diffusion Transformer denoiser.
+The model applies Karras preconditioning and continuous-time diffusion following Reuss et al. (2024).
+Each MDT decoder block uses AdaLN-Zero conditioning and Full Attention Residuals.
+The default denoiser maps a noisy `3 x 64 x 64` image and a continuous noise level to a `3 x 64 x 64` predicted clean
+image tensor.
+
+Training writes plots, logs, and denoising previews to `Training-Results/`.
+Training writes evaluation results to `Evaluation/`.
+The evaluation results include `training_vs_generated_25_5x5.png`, `evaluation_metrics.json`,
+`evaluation_metrics.csv`, and `training_vs_generated_histograms.png`.
+Generation writes image grids and logs to `Generation-Results/`.
+Export writes the model files, configuration files, preview image, and logs to the export folder.
+
+# Configuration Storage
+
+The default configurations are in `aid_in_default_configs/`.
+The local app data is in `.aid_in_appdata/`.
+The local test data is in `.aid_in_test_data/`.
+Each model group keeps its own model, export, and test data subfolders under the default configuration folder.

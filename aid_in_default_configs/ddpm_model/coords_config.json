@@ -1,0 +1,47 @@
+{
+    "training": {
+        "mode": "resume",
+        "algorithm": "denoising_diffusion_algo",
+        "aggressive_acceleration": true,
+        "manual_seed": null,
+        "gpu_count": 1,
+        "iter_count": 1,
+        "epochs_per_iter": 1,
+        "datasets": {
+            "loader_worker_count": 0,
+            "percents_to_use": 100,
+            "images_per_batch": 32,
+            "image_resolution": 64,
+            "image_channel_count": 3,
+            "training_set_weight": 9,
+            "validation_set_weight": 1,
+            "random_horizontal_flip": true
+        },
+        "retrials": {
+            "max_count": 3,
+            "delay_seconds": 3
+        }
+    },
+    "generation": {
+        "manual_seed": null,
+        "gpu_count": 1,
+        "image_count": 256,
+        "images_per_batch": 32,
+        "sampling_timestep_count": 1000,
+        "grid_mode": {
+            "enabled": true,
+            "images_per_grid": 64,
+            "padding": 2
+        }
+    },
+    "exportation": {
+        "manual_seed": null,
+        "gpu_count": 1,
+        "images_per_batch": 32,
+        "sampling_timestep_count": 1000,
+        "preview_grids": {
+            "images_per_grid": 36,
+            "padding": 2
+        }
+    }
+}

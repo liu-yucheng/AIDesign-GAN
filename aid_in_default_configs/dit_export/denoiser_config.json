@@ -1,0 +1,20 @@
+{
+    "image_resolution": 64,
+    "image_channel_count": 3,
+    "patch_size": 4,
+    "hidden_size": 256,
+    "encoder_depth": 2,
+    "decoder_depth": 6,
+    "head_count": 4,
+    "mlp_ratio": 4.0,
+    "time_embedding_feature_count": 256,
+    "sigma_min": 0.001,
+    "sigma_max": 80.0,
+    "sigma_data": 0.5,
+    "noise_location": 0.0,
+    "noise_scale": 1.0,
+    "struct_name": "denoiser_struct.py",
+    "state_script_name": "model_saves/denoiser_state_script.pt",
+    "state_onnx_name": "model_saves/denoiser_state.onnx",
+    "preview_name": "denoiser_preview.png"
+}

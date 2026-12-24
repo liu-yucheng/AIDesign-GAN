@@ -1,27 +1,38 @@
-"""Runs all the tests in the aidesign_gan.tests module."""
+"""Runs all the tests in the tests modules and sub-packages of the main package."""
 
 # Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
 # AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import pathlib
 import unittest
-from os import path as ospath
 
-_join = ospath.join
-_Path = pathlib.Path
-_TestLoader = unittest.TestLoader
-_TextTestRunner = unittest.TextTestRunner
+_repository_path = pathlib.Path(__file__).parent
+"""Repository path."""
+_package_path = _repository_path / "aid_in"
+"""Main package path."""
+_test_paths = [
+    _package_path / "tests",
+    _package_path / "gan" / "tests",
+    _package_path / "ddpm" / "tests",
+    _package_path / "dit" / "tests",
+]
+"""Test directories."""
 
-_aidesign_gan_repo_path = str(_Path(__file__).parent)
-_aidesign_gan_path = _join(_aidesign_gan_repo_path, "aidesign_gan")
-_aidesign_gan_tests_path = _join(_aidesign_gan_path, "tests")
 
+def main() -> None:
+    """Run this module as an executable."""
+    loader = unittest.TestLoader()
+    suite = unittest.TestSuite()
 
-def main():
-    """Runs this module as an executable."""
-    loader = _TestLoader()
-    suite = loader.discover(start_dir=_aidesign_gan_tests_path, pattern="test*.py")
-    runner = _TextTestRunner(verbosity=1)
+    for test_path in _test_paths:
+        discovered = loader.discover(
+            start_dir=str(test_path),
+            pattern="test*.py",
+            top_level_dir=str(_repository_path),
+        )
+        suite.addTests(discovered)
+
+    runner = unittest.TextTestRunner(verbosity=1)
     runner.run(test=suite)
 
 

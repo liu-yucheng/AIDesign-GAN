@@ -8,8 +8,8 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "aidesign-gan"
-version = "2.7.1"
+name = "aid-in"
+version = "3.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "matplotlib" },

@@ -4,8 +4,8 @@
 !**/.python-version
 
 # Project specific ignored files
-**/.aidesign_gan_app_data/
-**/.aidesign_gan_test_data/
+**/.aid_in_appdata/
+**/.aid_in_test_data/
 **/.vscode/
 
 # Byte-compiled / optimized / DLL files

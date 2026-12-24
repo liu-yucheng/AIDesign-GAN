@@ -50,6 +50,8 @@ The tests are grouped by package area:
   structure, residual layers, stable U-Net, and training checkpoints.
 - `aid_in/dit/tests/` tests the DiT command executables, configuration, acceleration modes, diffusion, denoiser
   structure, DiT model, MDT model, and training checkpoints.
+- `aid_in/fm/tests/` tests the FM command executables, configuration, acceleration modes, flow matching schedule,
+  ODE integration, denoiser structure, and training checkpoints.
 
 The tests use the default test models and datasets in `aid_in_default_configs/test_data/`.
 The test run creates and removes temporary folders in `.aid_in_test_data/`.
@@ -67,6 +69,10 @@ The default denoiser maps a noisy image tensor with shape `(batch, 3, 64, 64)` a
 The default DiT denoiser loads through `DenoiserModeler`.
 The default denoiser maps a noisy image tensor with shape `(batch, 3, 64, 64)` and a continuous noise level tensor
 with shape `(batch,)` to a predicted clean image tensor with shape `(batch, 3, 64, 64)`.
+
+The default FM denoiser loads through `DenoiserModeler`.
+The default denoiser maps an interpolant image tensor with shape `(batch, 3, 64, 64)` and a continuous time tensor
+with shape `(batch,)` to a predicted velocity tensor with shape `(batch, 3, 64, 64)`.
 
 The export paths use `torch.jit.script` and `torch.onnx.export`.
 The ONNX export uses the legacy exporter with opset version 18.
@@ -93,6 +99,6 @@ Merge the development updates with `gbu merge-dev-updates`.
 Tag the main branch with `gbu tag-main v<major>.<minor>.<patch>`.
 Push the branches and tags with `gbu push-updates`.
 
-The current version is 3.0.0.
+The current version is 3.1.0.
 
 Do not commit `.venv`, app data, or test data.

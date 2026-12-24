@@ -5,7 +5,7 @@ AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 # AIDesign-In-Modeling
 
-AIDesign in-modeling application for GAN, DDPM, DiT, and later model types.
+AIDesign in-modeling application for GAN, DDPM, DiT, FM, and later model types.
 
 # Installation
 
@@ -25,7 +25,7 @@ The project metadata and dependency pins are in `pyproject.toml` and `uv.lock`.
 
 # Usage
 
-Run the application from the repository root with `uv run aid-in <gan|ddpm|dit|...> <command> ...`.
+Run the application from the repository root with `uv run aid-in <gan|ddpm|dit|fm|...> <command> ...`.
 
 The top-level commands are:
 
@@ -34,6 +34,7 @@ The top-level commands are:
 - `uv run aid-in gan help` shows the GAN command help page.
 - `uv run aid-in ddpm help` shows the DDPM command help page.
 - `uv run aid-in dit help` shows the DiT command help page.
+- `uv run aid-in fm help` shows the FM command help page.
 
 Each model group supports the same commands:
 
@@ -50,12 +51,13 @@ Each model group supports the same commands:
 - `welcome` shows the welcome message.
 
 For example, run `uv run aid-in gan train` to start a GAN training session, run `uv run aid-in ddpm generate` to
-start a DDPM generation session, or run `uv run aid-in dit export <path-to-export>` to export a DiT model.
+start a DDPM generation session, run `uv run aid-in dit export <path-to-export>` to export a DiT model, or run
+`uv run aid-in fm train` to start a flow matching training session.
 
 # Help Page
 
 ```text
-Usage: aid-in <gan|ddpm|dit|...> <command> ...
+Usage: aid-in <gan|ddpm|dit|fm|...> <command> ...
 ==== Commands ====
 help:
     When:   You need help info. For example, now.
@@ -75,6 +77,10 @@ dit:
     When:   You want to work with diffusion transformers.
     How-to: aid-in dit <command> ...
     Help:   aid-in dit help
+fm:
+    When:   You want to work with flow matching models.
+    How-to: aid-in fm <command> ...
+    Help:   aid-in fm help
 ```
 
 # Package Layout
@@ -84,6 +90,7 @@ The Python package is `aid_in`.
 - `aid_in.gan` is the GAN subpackage.
 - `aid_in.ddpm` is the DDPM subpackage.
 - `aid_in.dit` is the DiT subpackage.
+- `aid_in.fm` is the flow matching subpackage.
 - `aid_in.exes` holds the unified command executables.
 - `aid_in.libs` holds the shared defaults, package information, and evaluation metrics helpers.
 
@@ -105,6 +112,13 @@ Full Attention Residuals.
 The DiT denoiser maps a noisy `3 x 64 x 64` image and a continuous noise level to a `3 x 64 x 64` predicted clean
 image tensor.
 
+The FM denoiser uses an MDT Diffusion Transformer velocity predictor with AdaLN-Zero conditioning and Full Attention
+Residuals.
+The FM denoiser maps an interpolant `3 x 64 x 64` image and a continuous flow time to a `3 x 64 x 64` predicted
+velocity tensor.
+The default flow matching recipe uses optimal-transport conditional flow matching with a linear interpolant,
+logit-normal time sampling, exponential moving average weights, and a cosine learning rate schedule.
+
 For each residual layer in the GAN and DDPM models, the shortcut is a softmax weighted sum of the raw input and all
 previous layer outputs.
 Each source has one learnable scalar weight logit.
@@ -113,18 +127,21 @@ Every residual convolution uses reflection padding by default.
 
 # Features
 
-- Unified `aid-in` command entry for the GAN, DDPM, and DiT model groups.
+- Unified `aid-in` command entry for the GAN, DDPM, DiT, and FM model groups.
 - Shared default configuration folder, app data folder, and test data folder.
 - GAN training with alternating SGD, predictive training, and fair losses.
 - DDPM training with the simplified noise-prediction objective and cosine or linear noise schedules.
 - DiT training with continuous-time score matching, Karras preconditioning, AdaLN-Zero, and Attention Residuals.
+- FM training with optimal-transport conditional flow matching, logit-normal time sampling, EMA weights, Euler and
+  Heun ODE solvers, and AdaLN-Zero Attention Residuals.
 - Lossless comparison figures, metric reports, and histogram figures in the model workspace `Evaluation/` folder for
-  DDPM and DiT training.
-- ONNX and TorchScript model export for the default GAN, DDPM, and DiT models.
+  DDPM, DiT, and FM training.
+- ONNX and TorchScript model export for the default GAN, DDPM, DiT, and FM models.
 
 # Evaluation Results
 
-DDPM training and DiT training write the following files to the model workspace `Evaluation/` folder:
+DDPM training, DiT training, and FM training write the following files to the model workspace `Evaluation/`
+folder:
 
 - `training_vs_generated_25_5x5.png` contains a lossless 5 by 5 comparison figure.
 - `evaluation_metrics.json` contains the comparison metrics, model name, creation time, and metadata.
@@ -148,6 +165,7 @@ The project documentation is in the `docs/` directory.
 - [User guide](docs/user-guide.md)
 - [Architecture](docs/architecture.md)
 - [Algorithms](docs/algorithms.md)
+- [FM research notes](docs/fm-research.md)
 - [Development guide](docs/development.md)
 
 # Other `README` Files
@@ -160,6 +178,8 @@ Other `README.*` files in this repository are listed below.
 - [DDPM export `README`](aid_in_default_configs/ddpm_export/README.md)
 - [DiT model `README`](aid_in_default_configs/dit_model/README.md)
 - [DiT export `README`](aid_in_default_configs/dit_export/README.md)
+- [FM model `README`](aid_in_default_configs/fm_model/README.md)
+- [FM export `README`](aid_in_default_configs/fm_export/README.md)
 
 # Code Style
 

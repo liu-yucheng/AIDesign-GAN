@@ -1,0 +1,52 @@
+{
+    "denoiser": {
+        "image_resolution": 16,
+        "image_channel_count": 3,
+        "patch_size": 4,
+        "hidden_size": 32,
+        "encoder_depth": 1,
+        "decoder_depth": 2,
+        "head_count": 4,
+        "mlp_ratio": 2.0,
+        "time_embedding_feature_count": 32,
+        "time_sampling": "logit_normal",
+        "logit_mean": 0.0,
+        "logit_std": 1.0,
+        "time_shift": 1.0,
+        "solver": "euler",
+        "time_profile": "linear",
+        "ema_decay": 0.9995,
+        "lr_schedule": "cosine",
+        "warmup_epochs": 2,
+        "min_learning_rate_ratio": 0.05,
+        "struct_name": "denoiser_struct.py",
+        "state_name": "model_saves/denoiser_state.pt",
+        "optim_name": "model_saves/denoiser_optim.pt",
+        "adamw_optimizer": {
+            "learning_rate": 0.0001,
+            "beta1": 0.9,
+            "beta2": 0.999,
+            "weight_decay": 0.0
+        },
+        "params_init": {
+            "conv": {
+                "weight_mean": 0,
+                "weight_std": 0.02,
+                "bias_mean": 0,
+                "bias_std": 0.0002
+            },
+            "batch_norm": {
+                "weight_mean": 1,
+                "weight_std": 0.02,
+                "bias_mean": 0,
+                "bias_std": 0.0002
+            },
+            "others": {
+                "weight_mean": 0,
+                "weight_std": 0.02,
+                "bias_mean": 0,
+                "bias_std": 0.0002
+            }
+        }
+    }
+}

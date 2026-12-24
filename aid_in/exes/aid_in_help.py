@@ -30,7 +30,7 @@ Help: aid-in help
 
 info = r"""
 
-Usage: aid-in <gan|ddpm|dit|...> <command> ...
+Usage: aid-in <gan|ddpm|dit|fm|...> <command> ...
 ==== Commands ====
 help:
     When:   You need help info. For example, now.
@@ -50,6 +50,10 @@ dit:
     When:   You want to work with diffusion transformers.
     How-to: aid-in dit <command> ...
     Help:   aid-in dit help
+fm:
+    When:   You want to work with flow matching models.
+    How-to: aid-in fm <command> ...
+    Help:   aid-in fm help
 
 """.strip()
 """Primary info to display."""

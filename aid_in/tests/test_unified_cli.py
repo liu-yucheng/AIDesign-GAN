@@ -40,14 +40,14 @@ def test_main_command() -> None:
     exit_code, stdout, stderr = _run_command("aid-in")
     assert exit_code == 0, stderr
     assert "AIDesign-In-Modeling (aid-in)" in stdout
-    assert "Usage: aid-in <gan|ddpm|dit|...> ..." in stdout
+    assert "Usage: aid-in <gan|ddpm|dit|fm|...> ..." in stdout
 
 
 def test_help_command() -> None:
     """Tests that the help command lists all model groups."""
     exit_code, stdout, stderr = _run_command("aid-in help")
     assert exit_code == 0, stderr
-    for group_name in ["gan", "ddpm", "dit"]:
+    for group_name in ["gan", "ddpm", "dit", "fm"]:
         assert f"aid-in {group_name} help" in stdout
 
 
@@ -61,7 +61,7 @@ def test_info_command() -> None:
 
 def test_model_group_help_commands() -> None:
     """Tests that each model group help command works through the unified entry."""
-    for group_name in ["gan", "ddpm", "dit"]:
+    for group_name in ["gan", "ddpm", "dit", "fm"]:
         exit_code, stdout, stderr = _run_command(f"aid-in {group_name} help")
         assert exit_code == 0, stderr
         assert f"Usage: aid-in {group_name} <command> ..." in stdout

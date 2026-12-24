@@ -17,7 +17,7 @@ _stderr = sys.stderr
 
 # -
 
-brief_usage = "aid-in <gan|ddpm|dit|...> ..."
+brief_usage = "aid-in <gan|ddpm|dit|fm|...> ..."
 """Brief usage."""
 
 usage = rf"""
@@ -66,8 +66,10 @@ def _run_model_group(group_name: str):
         from aid_in.gan.exes import gan as model_exe
     elif group_name == "ddpm":
         from aid_in.ddpm.exes import ddpm as model_exe
-    else:  # elif group_name == "dit":
+    elif group_name == "dit":
         from aid_in.dit.exes import dit as model_exe
+    else:  # elif group_name == "fm":
+        from aid_in.fm.exes import fm as model_exe
 
     model_exe.run(argv_copy)
 
@@ -97,7 +99,7 @@ def _run_command():
 
         aid_in_info.argv_copy = argv_copy
         aid_in_info.run()
-    elif command in ("gan", "ddpm", "dit"):
+    elif command in ("gan", "ddpm", "dit", "fm"):
         _run_model_group(command)
     else:
         print(unknown_cmd_info.format(command), file=_stderr)

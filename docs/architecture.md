@@ -30,6 +30,11 @@ aid_in/
     exes/
     libs/
     tests/
+  fm/
+    __init__.py
+    exes/
+    libs/
+    tests/
   tests/
     test_evaluation_metrics.py
     test_unified_cli.py
@@ -41,10 +46,13 @@ aid_in_default_configs/
   ddpm_model/
   dit_export/
   dit_model/
+  fm_export/
+  fm_model/
   test_data/
     gan/
     ddpm/
     dit/
+    fm/
 docs/
 ```
 
@@ -59,6 +67,7 @@ The model group executables are:
 - `aid_in/gan/exes/gan.py` for the `aid-in gan <command> ...` commands.
 - `aid_in/ddpm/exes/ddpm.py` for the `aid-in ddpm <command> ...` commands.
 - `aid_in/dit/exes/dit.py` for the `aid-in dit <command> ...` commands.
+- `aid_in/fm/exes/fm.py` for the `aid-in fm <command> ...` commands.
 
 `aid_in/exes/aid_in_help.py` and `aid_in/exes/aid_in_info.py` implement the top-level help and info commands.
 
@@ -147,6 +156,34 @@ The default denoiser maps a noisy `3 x 64 x 64` image and a continuous noise lev
 image tensor.
 
 Training writes plots, logs, and denoising previews to `Training-Results/`.
+Training writes evaluation results to `Evaluation/`.
+The evaluation results include `training_vs_generated_25_5x5.png`, `evaluation_metrics.json`,
+`evaluation_metrics.csv`, and `training_vs_generated_histograms.png`.
+Generation writes image grids and logs to `Generation-Results/`.
+Export writes the model files, configuration files, preview image, and logs to the export folder.
+
+# FM Subpackage
+
+`aid_in/fm/libs/flow_matching.py` implements the optimal-transport conditional flow matching schedule,
+logit-normal time sampling, resolution-dependent time shift, and deterministic ODE integration with Euler and Heun
+solvers and linear or ease-in-out time profiles.
+
+`aid_in/fm/libs/configs.py` defines and verifies the coordinator, modeler, export, and format configuration classes.
+`aid_in/fm/libs/contexts/` holds context objects for training, generation, and export.
+`aid_in/fm/libs/coords/` holds the training, generation, and export coordinators.
+`aid_in/fm/libs/algos/` holds the `FlowMatchingAlgo` training algorithm.
+`aid_in/fm/libs/modelers/` holds the flow matching modeler, the MDT Diffusion Transformer velocity predictor, and the
+reused Attention Residuals and interpolation modules.
+`aid_in/fm/libs/results/` writes logs, plots, and image grids.
+
+`aid_in/fm/libs/modelers/flow_mdt_model.py` defines `FlowMDTDenoiser`.
+The denoiser uses an MDT encoder-decoder with AdaLN-Zero conditioning and Full Attention Residuals.
+It predicts the velocity field for a linear-interpolant state and a continuous flow time.
+The default modeler configuration uses logit-normal time sampling, exponential moving average weights, and a cosine
+learning rate schedule with warmup.
+The denoiser modeler saves the raw weights and exponential moving average weights in each epoch state file.
+
+Training writes plots, logs, and previews to `Training-Results/`.
 Training writes evaluation results to `Evaluation/`.
 The evaluation results include `training_vs_generated_25_5x5.png`, `evaluation_metrics.json`,
 `evaluation_metrics.csv`, and `training_vs_generated_histograms.png`.

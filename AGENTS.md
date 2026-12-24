@@ -100,19 +100,19 @@ A subagent that writes one of those languages follows that section of the guide.
 ## Repository conventions
 
 - This repository is the AIDesign-In-Modeling application, which creates, trains, generates from,
-  and exports GAN, DDPM, DiT, and later model types.
+  and exports GAN, DDPM, DiT, FM, and later model types.
 - The Python package is `aid_in`.
   It has `exes/` and `libs/` for shared command and library modules.
-  It also has the model subpackages `gan/`, `ddpm/`, and `dit/`.
+  It also has the model subpackages `gan/`, `ddpm/`, `dit/`, and `fm/`.
   Each model subpackage has `exes/` for command executables and `libs/` for reusable libraries.
-- `aid_in_default_configs/` holds the default model, export, app data, and test data for GAN, DDPM, and DiT.
+- `aid_in_default_configs/` holds the default model, export, app data, and test data for GAN, DDPM, DiT, and FM.
 - `.aid_in_appdata/` holds the local command status data.
 - `.aid_in_test_data/` holds the local test data.
 - Manage Python 3.12 dependencies with `uv`.
   Use `uv sync` to create `.venv` and install the package in editable mode.
   Use `uv lock` after a dependency or hardware change.
-- Run a command with `uv run aid-in <gan|ddpm|dit|...> <command> ...`.
-  The GAN, DDPM, and DiT commands are `help`, `info`, `create`, `status`, `model`, `dataset`, `train`, `generate`,
+- Run a command with `uv run aid-in <gan|ddpm|dit|fm|...> <command> ...`.
+  The GAN, DDPM, DiT, and FM commands are `help`, `info`, `create`, `status`, `model`, `dataset`, `train`, `generate`,
   `export`, `reset`, and `welcome`.
 - Run the test suite with `uv run pytest`.
   Run the formatting and lint checks with `uv run ruff format .` and `uv run ruff check .`.
@@ -150,10 +150,18 @@ A subagent that writes one of those languages follows that section of the guide.
   encoder depth 2, decoder depth 6, 4 attention heads, MLP ratio 4, sigma range `[0.001, 80.0]`, and sigma data 0.5.
 - The training objective for DDPM follows Ho et al. (2020), and the cosine schedule follows Nichol and Dhariwal (2021).
   The training objective for DiT follows the weighted continuous-time score matching objective in Reuss et al. (2024).
-- Keep ONNX and TorchScript export working for the default GAN, DDPM, and DiT models.
+- The default FM denoiser uses the MDT Diffusion Transformer velocity predictor with AdaLN-Zero conditioning and
+  Full Attention Residuals in `aid_in/fm/libs/modelers/flow_mdt_model.py`.
+  It maps an interpolant image tensor `(batch, image_channel_count, image_resolution, image_resolution)` and a
+  continuous time tensor `(batch,)` to a predicted velocity tensor with the same shape as the interpolant images.
+  The training objective is optimal-transport conditional flow matching on a linear interpolant.
+  The default recipe uses logit-normal time sampling, exponential moving average weights, and a cosine learning rate
+  schedule with warmup.
+  The flow matching schedule, ODE solvers, and time profiles are in `aid_in/fm/libs/flow_matching.py`.
+- Keep ONNX and TorchScript export working for the default GAN, DDPM, DiT, and FM models.
 - Training writes evaluation results to the model workspace `Evaluation/` folder.
   The folder holds `training_vs_generated_25_5x5.png`, `evaluation_metrics.json`, `evaluation_metrics.csv`, and
-  `training_vs_generated_histograms.png` for DDPM and DiT training.
+  `training_vs_generated_histograms.png` for DDPM, DiT, and FM training.
 - `docs/` holds the generated project documentation.
 - Do not commit `.venv`.
   Do not commit the `.aid_in_appdata/` or `.aid_in_test_data/` folders.
@@ -169,6 +177,10 @@ Do not expand them in every sentence.
 - GAN: generative adversarial network.
 - DDPM: denoising diffusion probabilistic model.
 - DiT: Diffusion Transformer.
+- FM: flow matching.
+- OT-CFM: optimal-transport conditional flow matching.
+- ODE: ordinary differential equation.
+- EMA: exponential moving average.
 - MDT: Multimodal Diffusion Transformer.
 - AdaLN-Zero: adaptive layer norm zero.
 - AttnRes: Attention Residuals.
@@ -194,6 +206,6 @@ Do not expand them in every sentence.
 1. Run `uv run ruff check .` and fix each failure.
 2. Run `uv run pytest` when the task changes code, configuration, or behavior.
 3. Run `bash ./probe-hardware-info.bash` and `uv lock` when the task changes the hardware configuration.
-4. Verify that the default GAN, DDPM, and DiT structures load, run, and export.
+4. Verify that the default GAN, DDPM, DiT, and FM structures load, run, and export.
 5. Fix each failure.
 6. Do not hide a failure in a comment.

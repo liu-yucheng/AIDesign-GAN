@@ -1,7 +1,7 @@
 [project]
-name = "aidesign-gan"
-version = "2.7.0"
-description = "AIDesign GAN modeling application."
+name = "aid-in"
+version = "3.0.0"
+description = "AIDesign in-modeling application."
 readme = "README.md"
 requires-python = ">=3.12"
 authors = [
@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
-gan = "aidesign_gan.exes.gan:main"
+aid-in = "aid_in.exes.aid_in:main"
 
 [dependency-groups]
 dev = [
@@ -34,7 +34,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["aidesign_gan"]
+packages = ["aid_in"]
 
 [tool.ruff]
 line-length = 119
@@ -44,7 +44,7 @@ target-version = "py312"
 select = ["E", "F", "I", "W"]
 
 [tool.pytest.ini_options]
-testpaths = ["aidesign_gan/tests"]
+testpaths = ["aid_in"]
 
 [tool.uv.sources]
 torch = { index = "pytorch-cu130" }

@@ -1,26 +1,36 @@
-# AIDesign-GAN User Guide
+# AIDesign-In-Modeling User Guide
 
 # Installation
 
-AIDesign-GAN uses `uv` and Python 3.12.
+AIDesign-In-Modeling uses `uv` and Python 3.12.
 
 1. Open a command line window in the repository root.
 2. Run `uv sync`.
-   This command creates `.venv`, installs `aidesign_gan` in editable mode, and installs the dependencies.
+   This command creates `.venv`, installs `aid_in` in editable mode, and installs the dependencies.
 3. For a GPU machine, run `bash ./probe-hardware-info.bash` to detect the hardware.
    Then run `uv lock` and `uv sync` again.
-4. Run `uv run gan help` to verify the command installation.
+4. Run `uv run aid-in help` to verify the command installation.
 
 # Commands
 
-All commands run through the `gan` console script.
+All commands run through the unified `aid-in` console script.
 
 ```text
-uv run gan <command> ...
+uv run aid-in <gan|ddpm|dit|...> <command> ...
 ```
 
-- `help` prints the command help page.
-- `info` prints the package version, author, license, and description.
+The top-level commands are:
+
+- `help` prints the unified command help page.
+- `info` prints the unified package version, author, license, and description.
+- `gan <command> ...` runs a GAN command.
+- `ddpm <command> ...` runs a DDPM command.
+- `dit <command> ...` runs a DiT command.
+
+The GAN, DDPM, and DiT model groups share the following commands:
+
+- `help` prints the model group command help page.
+- `info` prints the package information.
 - `create <path-to-model>` copies the default model folder to the target path.
 - `status` prints the training, generation, and export statuses.
 - `model <path-to-model>` selects the model for the next command.
@@ -34,61 +44,89 @@ uv run gan <command> ...
 Interactive commands show the active configuration and ask for confirmation.
 Press Enter to accept the default answer.
 
+For example, run `uv run aid-in gan help` to see the GAN command help page.
+
+# Configuration Folders
+
+The local command status files are in `.aid_in_appdata/`.
+The status files have distinct names for each model group, such as `gan_train_status.json`,
+`ddpm_train_status.json`, and `dit_train_status.json`.
+
+The default configuration files are in `aid_in_default_configs/`.
+The folder contains the `gan_model/`, `gan_export/`, `ddpm_model/`, `ddpm_export/`, `dit_model/`, and `dit_export/`
+folders, the shared `app_data/` folder, and the `test_data/` folder.
+
+The test data is in `.aid_in_test_data/`.
+Training and generation sessions write results to the selected model workspace folder.
+
 # Model Folder
 
-A model folder contains the following files and folders:
+A GAN model folder contains the following files and folders:
 
 - `coords_config.json` holds the training, generation, and export coordinator settings.
 - `modelers_config.json` holds the generator and discriminator settings.
 - `format_config.json` holds the format version metadata.
 - `generator_struct.py` defines the generator structure.
 - `discriminator_struct.py` defines the discriminator structure.
-- `model_saves/` holds the model state files.
-  Each state file contains the model state, the optimizer state, and the training loop information.
-  The folder keeps the states from the most recent three epochs.
+- `model_saves/` holds the compressed model, optimizer, and coordinator save files.
+  The state files contain the model weights, the optimizer files contain the optimizer state,
+  and the coordinator files contain the training loop information.
+  The folder keeps the files from the most recent three epochs.
 - `Training-Results/` holds the training logs, plots, and generated images after training.
 - `Generation-Results/` holds the generated image grids after generation.
+
+A DDPM or DiT model folder has the same structure with `denoiser_struct.py` in place of the generator and
+discriminator structure files.
+
+The application accepts model folders created by the previous version of the GAN, DDPM, and DiT applications.
+
+# Evaluation Results
+
+DDPM training and DiT training write evaluation results to the model workspace `Evaluation/` folder.
+
+The folder contains the following files:
+
+- `training_vs_generated_25_5x5.png` is a lossless 5 by 5 comparison figure of training and generated images.
+- `evaluation_metrics.json` holds the comparison metrics, model name, creation time, and metadata.
+- `evaluation_metrics.csv` holds the scalar metrics in a two-column CSV table.
+- `training_vs_generated_histograms.png` is a per-channel pixel histogram comparison figure.
+
+The metrics include pixel statistics, per-channel statistics, the mean absolute channel mean difference, the mean
+absolute channel standard deviation difference, the histogram mean squared error, and the channel Gaussian distance.
 
 # Model Configuration
 
 Each structure file is a Python fragment.
 The application executes the fragment with a `self` object that has the following items:
 
-- `self.config` is the generator or discriminator configuration dictionary.
+- `self.config` is the model configuration dictionary.
 - `self.model` is the model attribute that the fragment sets.
 
-The default structure files import `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`, and `StaticReshape`
-from `aidesign_gan.libs.modelers.residual`.
-The top-level model uses `ResidualSequential` so each residual layer blends the raw model input and all previous
-layer outputs with learnable softmax weights that initialize equal.
+The GAN default structure files import the weighted layer shortcut modules from `aid_in.gan.libs.modelers.residual`.
+The DDPM default structure file imports `DenoisingResidualUNet` from `aid_in.ddpm.libs.modelers.denoising_unet`.
+The DiT default structure file imports `MDTDenoiser` from `aid_in.dit.libs.modelers.mdt_model`.
 
-The generator configuration keys are:
-
-- `noise_resolution` is the input noise height and width.
-- `noise_channel_count` is the input noise channel count.
-- `image_resolution` is the output image height and width.
-- `image_channel_count` is the output image channel count.
-- `feature_map_count` is the feature map scale reference.
-
-The discriminator configuration keys are:
-
-- `image_resolution` is the input image height and width.
-- `image_channel_count` is the input image channel count.
-- `label_resolution` is the output label height and width.
-- `label_channel_count` is the output label channel count.
-- `feature_map_count` is the feature map scale reference.
+The GAN generator maps a `3 x 8 x 8` noise tensor to a `3 x 64 x 64` image.
+The GAN discriminator maps a `3 x 64 x 64` image to a `1 x 1 x 1` label.
+The DDPM denoiser maps a noisy `3 x 64 x 64` image and a timestep index to a `3 x 64 x 64` predicted noise tensor.
+The DiT denoiser maps a noisy `3 x 64 x 64` image and a continuous noise level to a `3 x 64 x 64` predicted clean
+image tensor.
 
 # Training
 
-`gan train` uses the selected model and dataset paths from the app data.
+`aid-in gan train`, `aid-in ddpm train`, and `aid-in dit train` use the selected model and dataset paths from the
+app data.
 
-The training configuration selects one of three algorithms:
+The GAN training configuration selects one of three algorithms:
 
 - `alt_sgd_algo` runs alternating stochastic gradient descent.
 - `pred_alt_sgd_algo` runs predictive alternating stochastic gradient descent.
 - `fair_pred_alt_sgd_algo` runs fair predictive alternating stochastic gradient descent.
 
-The default training configuration uses `pred_alt_sgd_algo`.
+The DDPM training configuration selects the algorithm `denoising_diffusion_algo` with the simplified mean squared
+error noise-prediction objective.
+The DiT training configuration selects the algorithm `denoising_diffusion_algo` with the Karras-weighted
+continuous-time score matching objective.
 
 The training configuration uses the `aggressive_acceleration` item in `coords_config.json`.
 The default `aggressive_acceleration` value is `true`.
@@ -102,18 +140,21 @@ reproducibility.
 The `false` value enables deterministic algorithms, disables TF32, and disables the aggressive data loader options.
 Set `manual_seed` to an integer value and record the software versions to reproduce a training result.
 
-The training results include loss plots, training logs, and generated image samples.
-
 # Generation
 
-`gan generate` samples noise and runs the generator.
-The command writes the generated image grids and a log file to `Generation-Results/`.
+`aid-in gan generate` samples noise and runs the generator.
+`aid-in ddpm generate` samples standard normal latent noise and runs the reverse diffusion process.
+`aid-in dit generate` samples standard normal image noise and runs the deterministic MDT DDIM sampler.
+The `sampling_timestep_count` item controls the number of reverse steps for DDPM and DiT generation.
+The commands write the generated image grids and a log file to `Generation-Results/`.
 
 # Export
 
-`gan export <path-to-export>` copies the model structure files and configuration files to the target folder.
-It writes the generator and discriminator in TorchScript and ONNX formats to `model_saves/`.
-It also writes a generator preview image.
+`aid-in gan export <path-to-export>` writes the generator and discriminator in TorchScript and ONNX formats.
+`aid-in ddpm export <path-to-export>` writes the DDPM denoiser in TorchScript and ONNX formats.
+`aid-in dit export <path-to-export>` writes the DiT denoiser in TorchScript and ONNX formats.
+The export command copies the model structure files and configuration files to the target folder and writes the
+model files, preview image, and logs to `model_saves/`.
 
 # Hardware Selection
 

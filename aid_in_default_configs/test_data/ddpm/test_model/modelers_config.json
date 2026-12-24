@@ -1,0 +1,47 @@
+{
+    "denoiser": {
+        "image_resolution": 16,
+        "image_channel_count": 3,
+        "feature_map_count": 8,
+        "timestep_count": 16,
+        "beta_schedule": "cosine",
+        "beta_start": 0.0001,
+        "beta_end": 0.02,
+        "cosine_offset": 0.008,
+        "channel_multipliers": [
+            1,
+            2,
+            2,
+            4
+        ],
+        "time_embedding_feature_count": 32,
+        "struct_name": "denoiser_struct.py",
+        "state_name": "model_saves/denoiser_state.pt",
+        "optim_name": "model_saves/denoiser_optim.pt",
+        "adam_optimizer": {
+            "learning_rate": 0.0002,
+            "beta1": 0.9,
+            "beta2": 0.999
+        },
+        "params_init": {
+            "conv": {
+                "weight_mean": 0,
+                "weight_std": 0.02,
+                "bias_mean": 0,
+                "bias_std": 0.0002
+            },
+            "batch_norm": {
+                "weight_mean": 1,
+                "weight_std": 0.02,
+                "bias_mean": 0,
+                "bias_std": 0.0002
+            },
+            "others": {
+                "weight_mean": 0,
+                "weight_std": 0.02,
+                "bias_mean": 0,
+                "bias_std": 0.0002
+            }
+        }
+    }
+}

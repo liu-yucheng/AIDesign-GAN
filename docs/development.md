@@ -1,8 +1,8 @@
-# AIDesign-GAN Development Guide
+# AIDesign-In-Modeling Development Guide
 
 # Environment
 
-AIDesign-GAN uses `uv` with Python 3.12.
+AIDesign-In-Modeling uses `uv` with Python 3.12.
 
 The project metadata is in `pyproject.toml`.
 The resolved dependency versions are in `uv.lock`.
@@ -19,14 +19,14 @@ The script does the following steps:
 1. It checks for `nvidia-smi`.
 2. It reads the GPU name and the CUDA UMD version.
 3. It selects `cpu`, `cu128`, or `cu130`.
-4. It rewrites the `torch` and `torchvision` entries in `[tool.uv.sources]` and the `[[tool.uv.index]]` section in
-   `pyproject.toml`.
+4. It rewrites the `torch`, `torchvision`, and `torchaudio` entries in `[tool.uv.sources]` and the
+   `[[tool.uv.index]]` section in `pyproject.toml`.
 5. It prints the selected configuration and index URL.
 
 After the script runs, run `uv lock` and `uv sync`.
 
-You can select a configuration directly with `bash ./probe-hardware-info.bash cpu`, `bash ./probe-hardware-info.bash
-cu128`, or `bash ./probe-hardware-info.bash cu130`.
+You can select a configuration directly with `bash ./probe-hardware-info.bash cpu`,
+`bash ./probe-hardware-info.bash cu128`, or `bash ./probe-hardware-info.bash cu130`.
 
 # Dependency Management
 
@@ -40,21 +40,37 @@ Do not add a `requirements.txt` file.
 
 Run the full test suite with `uv run pytest`.
 
-The test suite in `aidesign_gan/tests/test_as_blackbox.py` tests the command executables as a black box.
-It tests the help, info, status, reset, welcome, create, model, dataset, train, generate, and export commands.
+The tests are grouped by package area:
 
-The tests use the default test model and dataset in `aidesign_gan_default_configs/test_data/`.
-The test run creates and removes temporary folders in the repository root.
+- `aid_in/tests/test_unified_cli.py` tests the unified `aid-in` command entry and model group help commands.
+- `aid_in/tests/test_evaluation_metrics.py` tests the shared evaluation metrics helper.
+- `aid_in/gan/tests/` tests the GAN command executables, configuration, acceleration modes, residual layers, and
+  training checkpoints.
+- `aid_in/ddpm/tests/` tests the DDPM command executables, configuration, acceleration modes, diffusion, denoiser
+  structure, residual layers, stable U-Net, and training checkpoints.
+- `aid_in/dit/tests/` tests the DiT command executables, configuration, acceleration modes, diffusion, denoiser
+  structure, DiT model, MDT model, and training checkpoints.
+
+The tests use the default test models and datasets in `aid_in_default_configs/test_data/`.
+The test run creates and removes temporary folders in `.aid_in_test_data/`.
 
 # Model Structure Checks
 
-The default structures load through `GenModeler` and `DiscModeler`.
+The default GAN structures load through `GenModeler` and `DiscModeler`.
 The generator must map a `(batch, 3, 8, 8)` tensor to a `(batch, 3, 64, 64)` tensor.
 The discriminator must map a `(batch, 3, 64, 64)` tensor to a `(batch, 1, 1, 1)` label.
 
-The export path uses `torch.jit.script` and `torch.onnx.export`.
+The default DDPM denoiser loads through `DenoiserModeler`.
+The default denoiser maps a noisy image tensor with shape `(batch, 3, 64, 64)` and a timestep tensor with shape
+`(batch,)` to a predicted noise tensor with shape `(batch, 3, 64, 64)`.
+
+The default DiT denoiser loads through `DenoiserModeler`.
+The default denoiser maps a noisy image tensor with shape `(batch, 3, 64, 64)` and a continuous noise level tensor
+with shape `(batch,)` to a predicted clean image tensor with shape `(batch, 3, 64, 64)`.
+
+The export paths use `torch.jit.script` and `torch.onnx.export`.
 The ONNX export uses the legacy exporter with opset version 18.
-Keep the residual module interpolation paths export-compatible.
+Keep the model module interpolation paths export-compatible.
 
 # Code Style
 
@@ -77,6 +93,6 @@ Merge the development updates with `gbu merge-dev-updates`.
 Tag the main branch with `gbu tag-main v<major>.<minor>.<patch>`.
 Push the branches and tags with `gbu push-updates`.
 
-The current major version is 2.7.0.
+The current version is 3.0.0.
 
 Do not commit `.venv`, app data, or test data.

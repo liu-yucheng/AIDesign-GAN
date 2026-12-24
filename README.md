@@ -3,9 +3,9 @@ Copyright 2021-2026 Yucheng Liu. Under the AGPL 3.0 License.
 AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 -->
 
-# AIDesign-GAN
+# AIDesign-In-Modeling
 
-AIDesign GAN modeling application.
+AIDesign in-modeling application for GAN, DDPM, DiT, and later model types.
 
 # Installation
 
@@ -19,113 +19,117 @@ This application uses `uv` and Python 3.12.
 4. For a GPU machine, run `bash ./probe-hardware-info.bash` to detect the hardware.
    The script updates the PyTorch wheel index in `pyproject.toml` for the local CPU or CUDA configuration.
    Then run `uv lock` and `uv sync` again.
-5. Run `uv run gan help` to check the command installation.
+5. Run `uv run aid-in help` to check the command installation.
 
 The project metadata and dependency pins are in `pyproject.toml` and `uv.lock`.
 
 # Usage
 
-Run the application from the repository root with `uv run gan <command> ...`.
+Run the application from the repository root with `uv run aid-in <gan|ddpm|dit|...> <command> ...`.
 
-- `uv run gan help` shows the command help page.
-- `uv run gan info` shows the package information.
-- `uv run gan create <path-to-model>` creates a model folder with the default configuration.
-- `uv run gan status` shows the current command statuses.
-- `uv run gan model <path-to-model>` selects the model for the next session.
-- `uv run gan dataset <path-to-dataset>` selects the dataset for the next training session.
-- `uv run gan train` starts a training session.
-- `uv run gan generate` starts a generation session.
-- `uv run gan export <path-to-export>` exports the selected model to TorchScript and ONNX.
-- `uv run gan reset` resets the app data.
-- `uv run gan welcome` shows the welcome message.
+The top-level commands are:
+
+- `uv run aid-in help` shows the unified command help page.
+- `uv run aid-in info` shows the unified package information.
+- `uv run aid-in gan help` shows the GAN command help page.
+- `uv run aid-in ddpm help` shows the DDPM command help page.
+- `uv run aid-in dit help` shows the DiT command help page.
+
+Each model group supports the same commands:
+
+- `help` shows the model group command help page.
+- `info` shows the package information.
+- `create <path-to-model>` creates a model folder with the default configuration.
+- `status` shows the current command statuses.
+- `model <path-to-model>` selects the model for the next session.
+- `dataset <path-to-dataset>` selects the dataset for the next training session.
+- `train` starts a training session.
+- `generate` starts a generation session.
+- `export <path-to-export>` exports the selected model to TorchScript and ONNX.
+- `reset` resets the app data.
+- `welcome` shows the welcome message.
+
+For example, run `uv run aid-in gan train` to start a GAN training session, run `uv run aid-in ddpm generate` to
+start a DDPM generation session, or run `uv run aid-in dit export <path-to-export>` to export a DiT model.
 
 # Help Page
 
 ```text
-Usage: gan <command> ...
+Usage: aid-in <gan|ddpm|dit|...> <command> ...
 ==== Commands ====
 help:
     When:   You need help info. For example, now.
-    How-to: gan help
+    How-to: aid-in help
 info:
     When:   You need package info.
-    How-to: gan info
-create:
-    When:   You create a new model with the defaults.
-    How-to: gan create <path-to-model>
-status:
-    When:   You check the status of the train and generate commands.
-    How-to: gan status
-model:
-    When:   You select the model for the next training or generation session.
-    How-to: gan model <path-to-model>
-dataset:
-    When:   You select the dataset for the next training session.
-    How-to: gan dataset <path-to-dataset>
-train:
-    When:   You start a training session.
-    How-to: gan train
-    Notes:
-        You will be prompted with the command status. You need to confirm to continue. Depending on your training
-        configs, the training session might take minutes, hours, or several days.
-generate:
-    When:   You start a generation session.
-    How-to: gan generate
-    Notes:
-        You will be prompted with the command status. You need to confirm to continue. Depending on your generation
-        configs, the generation session might take seconds or minutes.
-export:
-    When:   You want to export a selected model to a path for the use in other software products.
-    How-to: gan export <path-to-export>
-    Notes:  You can use the model export in any software product, including the proprietary ones.
-reset:
-    When:   You want to reset the app data, which includes the command statuses.
-    How-to: gan reset
-    Notes:  You will lose the current command statuses after the reset.
-welcome:
-    When:   You want to display the welcome message.
-    How-to: gan welcome
+    How-to: aid-in info
+gan:
+    When:   You want to work with generative adversarial networks.
+    How-to: aid-in gan <command> ...
+    Help:   aid-in gan help
+ddpm:
+    When:   You want to work with denoising diffusion probabilistic models.
+    How-to: aid-in ddpm <command> ...
+    Help:   aid-in ddpm help
+dit:
+    When:   You want to work with diffusion transformers.
+    How-to: aid-in dit <command> ...
+    Help:   aid-in dit help
 ```
+
+# Package Layout
+
+The Python package is `aid_in`.
+
+- `aid_in.gan` is the GAN subpackage.
+- `aid_in.ddpm` is the DDPM subpackage.
+- `aid_in.dit` is the DiT subpackage.
+- `aid_in.exes` holds the unified command executables.
+- `aid_in.libs` holds the shared defaults, package information, and evaluation metrics helpers.
+
+The default configuration folder is `aid_in_default_configs/`.
+The local app data folder is `.aid_in_appdata/`.
+The local test data folder is `.aid_in_test_data/`.
 
 # Default Neural Network Design
 
-The default generator and discriminator use a weighted layer shortcut (WLS) ResNet resize-convolution design.
-
-The design extends the reference assignment implementation and provides the following library modules:
-
-- `WeightedLayerShortcut` is a learnable softmax weighted sum of the raw input and previous layer outputs.
-- `ResidualConvolution` is a resize-convolution layer with a weighted layer shortcut.
-- `ResidualLinear` is a linear layer with a weighted layer shortcut.
-- `ResidualSequential` passes the raw sequence input and all previous layer outputs to each residual layer.
-- `StaticReshape` reshapes a batched tensor into a fixed trailing shape.
-
-For each residual layer, the shortcut is a softmax weighted sum of the raw input and all previous layer outputs.
-Each source has one learnable scalar weight logit.
-The logits start at zero, so all source weights initialize equal.
-Feature counts and tensor shapes are matched with linear interpolation.
-Spatial sizes are matched with bilinear interpolation.
-
-Every residual convolution uses reflection padding by default.
-
+The GAN default generator and discriminator use a weighted layer shortcut (WLS) residual resize-convolution design.
 The default generator maps a `3 x 8 x 8` noise tensor to a `3 x 64 x 64` image.
 The default discriminator maps a `3 x 64 x 64` image to a `1 x 1 x 1` label.
-The default configuration keeps the 64 by 64 image resolution and the 8 by 8 noise resolution with 3 noise channels.
+
+The DDPM default denoiser uses a WLS residual resize-convolution U-Net design.
+The DDPM denoiser maps a noisy `3 x 64 x 64` image and a timestep index to a `3 x 64 x 64` predicted noise tensor.
+
+The DiT default denoiser uses an MDT Diffusion Transformer encoder-decoder design with AdaLN-Zero conditioning and
+Full Attention Residuals.
+The DiT denoiser maps a noisy `3 x 64 x 64` image and a continuous noise level to a `3 x 64 x 64` predicted clean
+image tensor.
+
+For each residual layer in the GAN and DDPM models, the shortcut is a softmax weighted sum of the raw input and all
+previous layer outputs.
+Each source has one learnable scalar weight logit.
+The logits start at zero, so all source weights initialize equal.
+Every residual convolution uses reflection padding by default.
 
 # Features
 
-## Fair Losses
+- Unified `aid-in` command entry for the GAN, DDPM, and DiT model groups.
+- Shared default configuration folder, app data folder, and test data folder.
+- GAN training with alternating SGD, predictive training, and fair losses.
+- DDPM training with the simplified noise-prediction objective and cosine or linear noise schedules.
+- DiT training with continuous-time score matching, Karras preconditioning, AdaLN-Zero, and Attention Residuals.
+- Lossless comparison figures, metric reports, and histogram figures in the model workspace `Evaluation/` folder for
+  DDPM and DiT training.
+- ONNX and TorchScript model export for the default GAN, DDPM, and DiT models.
 
-The fair loss objective combines a classic adversarial loss with a cluster loss.
-The fair objective extends the classic GAN loss in [1] and the Wasserstein metric loss in [3].
+# Evaluation Results
 
-See [the algorithm documentation](docs/algorithms.md) for the full equations.
+DDPM training and DiT training write the following files to the model workspace `Evaluation/` folder:
 
-## Predictive Trainings
-
-The predictive training method updates the optimizer state with a prediction factor.
-The method follows the prediction technique in [2] and adds a non-trivial prediction factor.
-
-See [the algorithm documentation](docs/algorithms.md) for the full description.
+- `training_vs_generated_25_5x5.png` contains a lossless 5 by 5 comparison figure.
+- `evaluation_metrics.json` contains the comparison metrics, model name, creation time, and metadata.
+- `evaluation_metrics.csv` contains the scalar metrics in a CSV table.
+- `training_vs_generated_histograms.png` contains per-channel pixel histograms of the training and generated images.
 
 # Dependencies
 
@@ -150,8 +154,12 @@ The project documentation is in the `docs/` directory.
 
 Other `README.*` files in this repository are listed below.
 
-- [GAN model `README`](aidesign_gan_default_configs/gan_model/README.md)
-- [GAN export `README`](aidesign_gan_default_configs/gan_export/README.md)
+- [GAN model `README`](aid_in_default_configs/gan_model/README.md)
+- [GAN export `README`](aid_in_default_configs/gan_export/README.md)
+- [DDPM model `README`](aid_in_default_configs/ddpm_model/README.md)
+- [DDPM export `README`](aid_in_default_configs/ddpm_export/README.md)
+- [DiT model `README`](aid_in_default_configs/dit_model/README.md)
+- [DiT export `README`](aid_in_default_configs/dit_export/README.md)
 
 # Code Style
 
@@ -166,26 +174,12 @@ The maximum line length is 119 characters.
 **Note:** The references use the IEEE style.
 The IEEE style guide is available at https://ieeeauthorcenter.ieee.org/wp-content/uploads/IEEE-Reference-Guide.pdf .
 
-**[1]** I. J. Goodfellow et al. (Jun. 2014). Generative Adversarial Networks. arXiv [Online]. Available:
-https://arxiv.org/abs/1406.2661
-
-**[2]** A. Yadav, S. Shah, Z. Xu, D. Jacobs, and T. Goldstein. (Feb. 2018). Stabilizing Adversarial Nets With
-Prediction Methods. arXiv [Online]. Available: https://arxiv.org/abs/1705.07364
-
-**[3]** M. Arjovsky, S. Chintala, and L. Bottou. (Dec. 2017). Wasserstein GAN. arXiv [Online]. Available:
-https://arxiv.org/abs/1701.07875
-
-**[4]** "PyTorch DCGAN tutorial." PyTorch official website.
-https://pytorch.org/tutorials/beginner/dcgan_faces_tutorial.html (accessed Apr. 28, 2022).
-
-**[5]** "PyTorch Adam optimizer source code." PyTorch official website.
-https://pytorch.org/docs/stable/_modules/torch/optim/adam.html#Adam (accessed Apr. 28, 2022).
-
-**[6]** A. Odena, V. Dumoulin, and C. Olah. (Oct. 2016). Deconvolution and Checkerboard Artifacts. Distill [Online].
-Available: https://distill.pub/2016/deconv-checkerboard/
-
-**[7]** A. Radford, L. Metz, and S. Chintala. (Jan. 2016). Unsupervised Representation Learning with Deep Convolutional
-Generative Adversarial Networks. arXiv [Online]. Available: https://arxiv.org/abs/1511.06434
+The algorithm documentation in [docs/algorithms.md](docs/algorithms.md) lists the complete references for the GAN,
+DDPM, and DiT model groups.
+The GAN references cover the adversarial loss, prediction methods, and Wasserstein metric loss.
+The DDPM references cover denoising diffusion probabilistic models and improved diffusion schedules.
+The DiT references cover the Multimodal Diffusion Transformer, Diffusion Transformers, Attention Residuals, and
+Karras preconditioning.
 
 ## Copyright
 

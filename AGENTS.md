@@ -99,25 +99,30 @@ A subagent that writes one of those languages follows that section of the guide.
 
 ## Repository conventions
 
-- This repository is the AIDesign-GAN application, which creates, trains, and exports GAN models.
-- The Python package is `aidesign_gan`.
-  It has `exes/` for command executables and `libs/` for reusable libraries.
-- `aidesign_gan_default_configs/` holds the default model, export, app data, and test data.
+- This repository is the AIDesign-In-Modeling application, which creates, trains, generates from,
+  and exports GAN, DDPM, DiT, and later model types.
+- The Python package is `aid_in`.
+  It has `exes/` and `libs/` for shared command and library modules.
+  It also has the model subpackages `gan/`, `ddpm/`, and `dit/`.
+  Each model subpackage has `exes/` for command executables and `libs/` for reusable libraries.
+- `aid_in_default_configs/` holds the default model, export, app data, and test data for GAN, DDPM, and DiT.
+- `.aid_in_appdata/` holds the local command status data.
+- `.aid_in_test_data/` holds the local test data.
 - Manage Python 3.12 dependencies with `uv`.
   Use `uv sync` to create `.venv` and install the package in editable mode.
   Use `uv lock` after a dependency or hardware change.
-- Run a command with `uv run gan <command> ...`.
-  The commands are `help`, `info`, `create`, `status`, `model`, `dataset`, `train`, `generate`,
+- Run a command with `uv run aid-in <gan|ddpm|dit|...> <command> ...`.
+  The GAN, DDPM, and DiT commands are `help`, `info`, `create`, `status`, `model`, `dataset`, `train`, `generate`,
   `export`, `reset`, and `welcome`.
 - Run the test suite with `uv run pytest`.
   Run the formatting and lint checks with `uv run ruff format .` and `uv run ruff check .`.
 - The checked-in `pyproject.toml` targets the CPU-only PyTorch wheel index.
   Run `bash ./probe-hardware-info.bash` to detect the local hardware.
-  The script rewrites the `torch` and `torchvision` entries in `[tool.uv.sources]` and the
+  The script rewrites the `torch`, `torchvision`, and `torchaudio` entries in `[tool.uv.sources]` and the
   `[[tool.uv.index]]` section for the detected CPU or CUDA configuration.
   After the script runs, run `uv lock` and `uv sync`.
-- The default generator and discriminator structures use the weighted layer shortcut residual
-  resize-convolution neural network design in `aidesign_gan/libs/modelers/residual.py`.
+- The default GAN generator and discriminator structures use the weighted layer shortcut residual
+  resize-convolution neural network design in `aid_in/gan/libs/modelers/residual.py`.
   The library provides `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`,
   `WeightedLayerShortcut`, and `StaticReshape`.
   The structure files in the model folders are Python fragments that receive `self`.
@@ -125,16 +130,33 @@ A subagent that writes one of those languages follows that section of the guide.
 - Every residual convolution uses reflection padding by default.
   Every residual layer blends the raw input and all previous layer outputs in the shortcut
   with learnable softmax weights that initialize equal.
-- Keep the generator output shape `(batch, image_channel_count, image_resolution, image_resolution)`.
-  Keep the discriminator output shape
+- Keep the GAN generator output shape `(batch, image_channel_count, image_resolution, image_resolution)`.
+  Keep the GAN discriminator output shape
   `(batch, label_channel_count, label_resolution, label_resolution)`.
-- The default configuration uses a 64 by 64 image resolution and an 8 by 8 noise resolution with 3 noise channels.
+- The default GAN configuration uses a 64 by 64 image resolution and an 8 by 8 noise resolution with 3 noise channels.
   The ResNet design maps the 32 by 32 core decoder and encoder through a final or initial
   resize convolution when the configuration resolution is 64 by 64.
-- Keep ONNX and TorchScript export working for the default generator and discriminator.
+- The default DDPM denoiser uses the weighted layer shortcut residual U-Net design in
+  `aid_in/ddpm/libs/modelers/denoising_unet.py`.
+  It maps a noisy image tensor `(batch, image_channel_count, image_resolution, image_resolution)`
+  and a timestep index tensor `(batch,)` to a predicted noise tensor with the same shape as the noisy images.
+  The default configuration uses a 64 by 64 image resolution, 3 image channels, 1000 diffusion timesteps,
+  a cosine noise schedule, and four resolution levels with channel multipliers `[1, 2, 2, 4]`.
+- The default DiT denoiser uses the MDT Diffusion Transformer design in
+  `aid_in/dit/libs/modelers/mdt_model.py`.
+  It maps a noisy image tensor `(batch, image_channel_count, image_resolution, image_resolution)` and a continuous
+  noise level tensor `(batch,)` to a predicted clean image tensor with the same shape as the noisy images.
+  The default configuration uses image resolution 64, 3 image channels, patch size 4, hidden size 256,
+  encoder depth 2, decoder depth 6, 4 attention heads, MLP ratio 4, sigma range `[0.001, 80.0]`, and sigma data 0.5.
+- The training objective for DDPM follows Ho et al. (2020), and the cosine schedule follows Nichol and Dhariwal (2021).
+  The training objective for DiT follows the weighted continuous-time score matching objective in Reuss et al. (2024).
+- Keep ONNX and TorchScript export working for the default GAN, DDPM, and DiT models.
+- Training writes evaluation results to the model workspace `Evaluation/` folder.
+  The folder holds `training_vs_generated_25_5x5.png`, `evaluation_metrics.json`, `evaluation_metrics.csv`, and
+  `training_vs_generated_histograms.png` for DDPM and DiT training.
 - `docs/` holds the generated project documentation.
 - Do not commit `.venv`.
-  Do not commit the `.aidesign_gan_app_data/` or `.aidesign_gan_test_data/` folders.
+  Do not commit the `.aid_in_appdata/` or `.aid_in_test_data/` folders.
 - `AGENTS.md`, `CLAUDE.md`, and `__styles__/` are tracked in Git.
 - Use `gbu` for the release workflow when the task asks for a release.
 - Never report a result that the output files do not support.
@@ -145,8 +167,15 @@ Use these terms consistently.
 Do not expand them in every sentence.
 
 - GAN: generative adversarial network.
+- DDPM: denoising diffusion probabilistic model.
+- DiT: Diffusion Transformer.
+- MDT: Multimodal Diffusion Transformer.
+- AdaLN-Zero: adaptive layer norm zero.
+- AttnRes: Attention Residuals.
+- DDIM: denoising diffusion implicit model.
 - CNN: convolutional neural network.
 - ResNet: residual network.
+- U-Net: a convolutional encoder-decoder network with skip connections.
 - WLS: weighted layer shortcut.
 - D: discriminator.
 - G: generator.
@@ -156,6 +185,7 @@ Do not expand them in every sentence.
 - ONNX: Open Neural Network Exchange.
 - SGD: stochastic gradient descent.
 - Adam: adaptive moment estimation.
+- MSE: mean squared error.
 - API: application programming interface.
 - CLI: command line interface.
 
@@ -164,6 +194,6 @@ Do not expand them in every sentence.
 1. Run `uv run ruff check .` and fix each failure.
 2. Run `uv run pytest` when the task changes code, configuration, or behavior.
 3. Run `bash ./probe-hardware-info.bash` and `uv lock` when the task changes the hardware configuration.
-4. Verify that the default generator and discriminator structures load, run, and export.
+4. Verify that the default GAN, DDPM, and DiT structures load, run, and export.
 5. Fix each failure.
 6. Do not hide a failure in a comment.

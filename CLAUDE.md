@@ -1,6 +1,6 @@
 # Instructions for Claude and Claude Code
 
-Read `AGENTS.md` in this directory for the rules of the AIDesign-GAN repository.
+Read `AGENTS.md` in this directory for the rules of the AIDesign-In-Modeling repository.
 Its rules are mandatory for every agent that works in this repository.
 The rules include the style guides in the `__styles__/` directory.
 

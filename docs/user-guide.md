@@ -16,7 +16,7 @@ AIDesign-In-Modeling uses `uv` and Python 3.12.
 All commands run through the unified `aid-in` console script.
 
 ```text
-uv run aid-in <gan|ddpm|dit|...> <command> ...
+uv run aid-in <gan|ddpm|dit|fm|...> <command> ...
 ```
 
 The top-level commands are:
@@ -26,8 +26,9 @@ The top-level commands are:
 - `gan <command> ...` runs a GAN command.
 - `ddpm <command> ...` runs a DDPM command.
 - `dit <command> ...` runs a DiT command.
+- `fm <command> ...` runs an FM command.
 
-The GAN, DDPM, and DiT model groups share the following commands:
+The GAN, DDPM, DiT, and FM model groups share the following commands:
 
 - `help` prints the model group command help page.
 - `info` prints the package information.
@@ -75,14 +76,14 @@ A GAN model folder contains the following files and folders:
 - `Training-Results/` holds the training logs, plots, and generated images after training.
 - `Generation-Results/` holds the generated image grids after generation.
 
-A DDPM or DiT model folder has the same structure with `denoiser_struct.py` in place of the generator and
+A DDPM, DiT, or FM model folder has the same structure with `denoiser_struct.py` in place of the generator and
 discriminator structure files.
 
 The application accepts model folders created by the previous version of the GAN, DDPM, and DiT applications.
 
 # Evaluation Results
 
-DDPM training and DiT training write evaluation results to the model workspace `Evaluation/` folder.
+DDPM training, DiT training, and FM training write evaluation results to the model workspace `Evaluation/` folder.
 
 The folder contains the following files:
 
@@ -105,17 +106,20 @@ The application executes the fragment with a `self` object that has the followin
 The GAN default structure files import the weighted layer shortcut modules from `aid_in.gan.libs.modelers.residual`.
 The DDPM default structure file imports `DenoisingResidualUNet` from `aid_in.ddpm.libs.modelers.denoising_unet`.
 The DiT default structure file imports `MDTDenoiser` from `aid_in.dit.libs.modelers.mdt_model`.
+The FM default structure file imports `FlowMDTDenoiser` from `aid_in.fm.libs.modelers.flow_mdt_model`.
 
 The GAN generator maps a `3 x 8 x 8` noise tensor to a `3 x 64 x 64` image.
 The GAN discriminator maps a `3 x 64 x 64` image to a `1 x 1 x 1` label.
 The DDPM denoiser maps a noisy `3 x 64 x 64` image and a timestep index to a `3 x 64 x 64` predicted noise tensor.
 The DiT denoiser maps a noisy `3 x 64 x 64` image and a continuous noise level to a `3 x 64 x 64` predicted clean
 image tensor.
+The FM denoiser maps an interpolant `3 x 64 x 64` image and a continuous flow time to a `3 x 64 x 64` predicted
+velocity tensor.
 
 # Training
 
-`aid-in gan train`, `aid-in ddpm train`, and `aid-in dit train` use the selected model and dataset paths from the
-app data.
+`aid-in gan train`, `aid-in ddpm train`, `aid-in dit train`, and `aid-in fm train` use the selected model and
+dataset paths from the app data.
 
 The GAN training configuration selects one of three algorithms:
 
@@ -127,6 +131,8 @@ The DDPM training configuration selects the algorithm `denoising_diffusion_algo`
 error noise-prediction objective.
 The DiT training configuration selects the algorithm `denoising_diffusion_algo` with the Karras-weighted
 continuous-time score matching objective.
+The FM training configuration selects the algorithm `flow_matching_algo` with the optimal-transport conditional
+flow matching velocity objective.
 
 The training configuration uses the `aggressive_acceleration` item in `coords_config.json`.
 The default `aggressive_acceleration` value is `true`.
@@ -145,7 +151,9 @@ Set `manual_seed` to an integer value and record the software versions to reprod
 `aid-in gan generate` samples noise and runs the generator.
 `aid-in ddpm generate` samples standard normal latent noise and runs the reverse diffusion process.
 `aid-in dit generate` samples standard normal image noise and runs the deterministic MDT DDIM sampler.
-The `sampling_timestep_count` item controls the number of reverse steps for DDPM and DiT generation.
+`aid-in fm generate` samples standard normal image noise and integrates the learned velocity with the configured
+solver and time profile.
+The `sampling_timestep_count` item controls the number of steps for DDPM, DiT, and FM generation.
 The commands write the generated image grids and a log file to `Generation-Results/`.
 
 # Export
@@ -153,6 +161,7 @@ The commands write the generated image grids and a log file to `Generation-Resul
 `aid-in gan export <path-to-export>` writes the generator and discriminator in TorchScript and ONNX formats.
 `aid-in ddpm export <path-to-export>` writes the DDPM denoiser in TorchScript and ONNX formats.
 `aid-in dit export <path-to-export>` writes the DiT denoiser in TorchScript and ONNX formats.
+`aid-in fm export <path-to-export>` writes the FM denoiser in TorchScript and ONNX formats.
 The export command copies the model structure files and configuration files to the target folder and writes the
 model files, preview image, and logs to `model_saves/`.
 

@@ -1,6 +1,6 @@
 [project]
 name = "aid-in"
-version = "3.3.0"
+version = "3.4.0"
 description = "AIDesign in-modeling application."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -18,6 +18,11 @@ dependencies = [
     "torch>=2.14.1",
     "torchaudio>=2.11.0",
     "torchvision>=0.29.1",
+]
+
+[project.optional-dependencies]
+offload = [
+    "psutil>=7.2.2",
 ]
 
 [project.scripts]

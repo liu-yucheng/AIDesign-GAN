@@ -5,6 +5,7 @@
 
 from os import path as ospath
 
+from aid_in.libs import offloading
 from aid_in.libs.gan import accelerations, defaults, pack_info, utils
 
 _clamp_float = utils.clamp_float
@@ -202,6 +203,14 @@ class CoordsConfig(Config):
 
         cls._verify_bool(train, acceleration_key)
         train[acceleration_key] = accelerations.verify_acceleration(train[acceleration_key])
+
+        offload_mode_key = "offload_mode"
+
+        if offload_mode_key not in train:
+            train[offload_mode_key] = offloading.DEFAULT_OFFLOAD_MODE
+        # end if
+
+        train[offload_mode_key] = offloading.verify_offload_mode(train[offload_mode_key])
 
         iter_count_key = "iter_count"
         iteration_count_key = "iteration_count"

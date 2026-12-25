@@ -99,6 +99,9 @@ Merge the development updates with `gbu merge-dev-updates`.
 Tag the main branch with `gbu tag-main v<major>.<minor>.<patch>`.
 Push the branches and tags with `gbu push-updates`.
 
-The current version is 3.3.0.
+The current version is 3.4.0.
+
+Run `bash ./switch-offload-mode.bash [auto|gpu|cpu|ssd]` to change the default training offload mode.
+The optional `offload` extra installs `psutil` for CPU memory probing.
 
 Do not commit `.venv`, app data, or test data.

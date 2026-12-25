@@ -146,6 +146,42 @@ reproducibility.
 The `false` value enables deterministic algorithms, disables TF32, and disables the aggressive data loader options.
 Set `manual_seed` to an integer value and record the software versions to reproduce a training result.
 
+# Memory Planning and Offloading
+
+The `offload_mode` item in `coords_config.json` controls the training memory plan.
+The default value is `auto`.
+The allowed values are `auto`, `gpu`, `cpu`, and `ssd`.
+
+- `auto` keeps training on the GPU when it fits, then allows CPU offloading, then allows SSD offloading.
+- `gpu` allows GPU-resident plans only and fails when the estimated peak does not fit.
+- `cpu` allows GPU and CPU plans and never uses SSD storage.
+- `ssd` allows GPU, CPU, and SSD plans.
+
+Before training starts, the training context detects the available dedicated GPU memory, CPU memory, and SSD space.
+It estimates the peak GPU memory from the model parameters, optimizer state, and activation model.
+A 15% safety reserve is kept for each capacity value.
+
+The planner tries the full batch on the GPU first.
+When the full batch fits with the safety reserve, training uses no offloading and no extra memory reduction.
+When the full batch does not fit, the planner tries GPU-only activation checkpointing and gradient accumulation.
+When no GPU-only plan fits, the planner tries CPU activation offloading and checks the CPU memory estimate.
+When the CPU memory estimate does not fit, the planner tries SSD activation offloading.
+The SSD plan checks the disk space estimate before training.
+An SSD offload plan needs only CPU staging memory and disk space during training.
+Temporary SSD offload files are removed after each forward and backward pass.
+
+The selected plan is written to the training log before the loop starts.
+The log includes the selected storage, reason, estimated peak memory, and budget.
+The log also includes the micro-batch size, gradient accumulation steps, and activation checkpointing switch.
+
+Run `./switch-offload-mode.bash [auto|gpu|cpu|ssd]` to change the `offload_mode` value in the default and test
+configuration files.
+The built-in CPU and SSD paths use PyTorch and the Python standard library only.
+The optional `offload` dependency extra adds `psutil` for CPU memory probing.
+Run `uv sync --extra offload` only when you want that optional package.
+When `psutil` is absent, the code falls back to the Python standard library.
+The optional package is imported only when system memory is probed.
+
 # Generation
 
 `aid-in gan generate` samples noise and runs the generator.

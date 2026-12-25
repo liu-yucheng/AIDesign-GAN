@@ -3,6 +3,7 @@
 # Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
 # AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
+import pathlib
 import random
 import typing
 
@@ -11,6 +12,7 @@ import torch
 from torch.utils import data
 from torchvision import datasets, transforms
 
+from aid_in.libs import offloading
 from aid_in.libs.gan import accelerations, modelers, utils
 from aid_in.libs.gan.contexts import context
 
@@ -676,6 +678,52 @@ class TrainContext(_Context):
 
         self.mods.d = disc
         self.mods.g = gen
+
+    def setup_offloading(self, dataset_path=None, model_path=None, cconfig=None, mconfig=None):
+        """Estimates peak training memory and configures GPU, CPU, or SSD offloading.
+
+        Args:
+            dataset_path: an optional dataset path
+            model_path: an optional model path
+            cconfig: an optional coords config
+            mconfig: an optional modelers config
+
+        Raises:
+            ValueError: If the hardware is None, or;
+                If the discriminator or generator modeler is None.
+        """
+        if self.hw.device is None:
+            raise ValueError("self.hw.device cannot be None")
+
+        if self.mods.d is None or self.mods.g is None:
+            raise ValueError("self.mods.d and self.mods.g cannot be None")
+
+        _ = dataset_path, mconfig
+        model_path = self.find_model_path(model_path)
+        cconfig = self.find_cconfig(cconfig)
+        training_config = cconfig["training"]
+        mode = training_config.get("offload_mode", offloading.DEFAULT_OFFLOAD_MODE)
+        batch_size = int(training_config["datasets"]["images_per_batch"])
+        offload_directory = str(pathlib.Path(model_path) / "Offload-Cache")
+
+        configurations = {
+            "discriminator": self.mods.d.config,
+            "generator": self.mods.g.config,
+        }
+        plan = offloading.build_training_memory_plan(
+            architecture="gan",
+            batch_size=batch_size,
+            device=self.hw.device,
+            configurations=configurations,
+            models=[self.mods.d.model, self.mods.g.model],
+            gpu_count=max(1, int(self.hw.gpu_count or 1)),
+            aggressive_acceleration=self.aggressive_acceleration,
+            mode=mode,
+            offload_directory=offload_directory,
+        )
+        self.offloading_plan = plan
+        self.mods.d.apply_offloading_plan(plan)
+        self.mods.g.apply_offloading_plan(plan)
 
     def setup_mode(self, dataset_path=None, model_path=None, cconfig=None, mconfig=None):
         """Sets up self.mode with the given args.

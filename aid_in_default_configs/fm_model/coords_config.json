@@ -3,6 +3,7 @@
         "mode": "resume",
         "algorithm": "flow_matching_algo",
         "aggressive_acceleration": true,
+        "offload_mode": "auto",
         "manual_seed": null,
         "gpu_count": 1,
         "iter_count": 1,

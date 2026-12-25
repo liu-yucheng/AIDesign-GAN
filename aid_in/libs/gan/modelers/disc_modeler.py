@@ -129,16 +129,18 @@ class DiscModeler(_Modeler):
         model_training = self.model.training
         self.model.train(True)
 
-        with self.autocast():
-            data, labels = _prep_batch_and_labels(data, label, self.device, self.non_blocking)
-            output = self.model(data)
-            output = _find_batch_means(output)
-            output: _Tensor = output.view(-1)
-        # end with
+        with self.activation_offloading():
+            with self.autocast():
+                data, labels = _prep_batch_and_labels(data, label, self.device, self.non_blocking)
+                output = self.model(data)
+                output = _find_batch_means(output)
+                output: _Tensor = output.view(-1)
+            # end with
 
-        output = output.float()
-        loss: _Tensor = self.bce_loss(output, labels)
-        loss.backward()
+            output = output.float()
+            loss: _Tensor = self.bce_loss(output, labels)
+            loss.backward()
+        # end with
 
         self.model.train(model_training)
 
@@ -184,16 +186,18 @@ class DiscModeler(_Modeler):
         self.model.zero_grad()
         self.optim.zero_grad()
 
-        with self.autocast():
-            data, labels = _prep_batch_and_labels(data, label, self.device, self.non_blocking)
-            output = self.model(data)
-            output = _find_batch_means(output)
-            output: _Tensor = output.view(-1)
-        # end with
+        with self.activation_offloading():
+            with self.autocast():
+                data, labels = _prep_batch_and_labels(data, label, self.device, self.non_blocking)
+                output = self.model(data)
+                output = _find_batch_means(output)
+                output: _Tensor = output.view(-1)
+            # end with
 
-        output = output.float()
-        loss: _Tensor = self.bce_loss(output, labels)
-        loss.backward()
+            output = output.float()
+            loss: _Tensor = self.bce_loss(output, labels)
+            loss.backward()
+        # end with
         self.optim.step()
 
         self.model.train(model_training)
@@ -391,31 +395,35 @@ class DiscModeler(_Modeler):
         self.model.train(True)
         g_model.train(True)
 
-        with self.autocast():
-            # Forward pass the real batch
-            real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device, self.non_blocking)
-            dxs = self.model(real_data)
-            dxs = _find_batch_means(dxs)
-            dxs: _Tensor = dxs.view(-1)
-            dxs = dxs.float()
-            # -
+        with self.activation_offloading():
+            with self.autocast():
+                # Forward pass the real batch
+                real_data, real_labels = _prep_batch_and_labels(real_data, real_label, self.device, self.non_blocking)
+                dxs = self.model(real_data)
+                dxs = _find_batch_means(dxs)
+                dxs: _Tensor = dxs.view(-1)
+                dxs = dxs.float()
+                # -
 
-            # Forward pass the fake batch
-            fake_noises = fake_noises.to(self.device, non_blocking=self.non_blocking)
-            fake_batch: _Tensor = g_model(fake_noises)
-            fake_batch = fake_batch.float()
-            fake_batch, fake_labels = _prep_batch_and_labels(fake_batch, fake_label, self.device, self.non_blocking)
-            dgzs = self.model(fake_batch)
-            dgzs = _find_batch_means(dgzs)
-            dgzs: _Tensor = dgzs.view(-1)
-            dgzs = dgzs.float()
+                # Forward pass the fake batch
+                fake_noises = fake_noises.to(self.device, non_blocking=self.non_blocking)
+                fake_batch: _Tensor = g_model(fake_noises)
+                fake_batch = fake_batch.float()
+                fake_batch, fake_labels = _prep_batch_and_labels(
+                    fake_batch, fake_label, self.device, self.non_blocking
+                )
+                dgzs = self.model(fake_batch)
+                dgzs = _find_batch_means(dgzs)
+                dgzs: _Tensor = dgzs.view(-1)
+                dgzs = dgzs.float()
+                # -
+            # end with
+
+            # Find and backward propagate the classic and cluster losses
+            ldr, ldf, ldcr, ldcf, ld = self._find_fair_losses(real_labels, fake_labels, dxs, dgzs)
+            ld.backward()
             # -
         # end with
-
-        # Find and backward propagate the classic and cluster losses
-        ldr, ldf, ldcr, ldcf, ld = self._find_fair_losses(real_labels, fake_labels, dxs, dgzs)
-        ld.backward()
-        # -
 
         self.model.train(model_training)
         g_model.train(g_model_training)

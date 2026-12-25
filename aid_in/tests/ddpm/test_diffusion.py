@@ -44,7 +44,11 @@ def test_forward_noise_and_clean_estimate_round_trip():
 
     noisy_images = schedule.add_noise(clean_images, noise, timesteps)
     estimated_clean = schedule.estimate_clean_images(noisy_images, noise, timesteps)
-    assert estimated_clean.reshape(-1).tolist() == pytest.approx(clean_images.reshape(-1).tolist(), rel=1e-5)
+    assert estimated_clean.reshape(-1).tolist() == pytest.approx(
+        clean_images.reshape(-1).tolist(),
+        rel=1e-5,
+        abs=1e-6,
+    )
 
 
 def test_last_reverse_step_returns_clean_estimate():

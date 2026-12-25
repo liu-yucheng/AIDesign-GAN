@@ -3,6 +3,7 @@
 # Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
 # AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
+import pathlib
 import random
 import typing
 
@@ -11,6 +12,7 @@ import torch
 from torch.utils import data
 from torchvision import datasets, transforms
 
+from aid_in.libs import offloading
 from aid_in.libs.ddpm import accelerations, modelers
 from aid_in.libs.ddpm.contexts import context
 
@@ -373,6 +375,48 @@ class TrainContext(context.Context):
             self.hw.gpu_count,
             aggressive_acceleration=self.aggressive_acceleration,
         )
+
+    def setup_offloading(
+        self,
+        dataset_path: typing.Union[str, None] = None,
+        model_path: typing.Union[str, None] = None,
+        cconfig: typing.Union[dict, None] = None,
+        mconfig: typing.Union[dict, None] = None,
+    ) -> None:
+        """Estimate peak training memory and configure GPU, CPU, or SSD offloading.
+
+        Args:
+            dataset_path (typing.Union[str, None]): Dataset path.
+            model_path (typing.Union[str, None]): Model path.
+            cconfig (typing.Union[dict, None]): Coordinator configuration.
+            mconfig (typing.Union[dict, None]): Modelers configuration.
+
+        Raises:
+            ValueError: If the hardware or denoiser modeler is missing.
+        """
+        if self.hw.device is None or self.mods.denoiser is None:
+            raise ValueError("The hardware and denoiser modeler must be set up first")
+
+        _ = dataset_path, mconfig
+        coordinator_config = self.find_cconfig(cconfig)
+        training_config = coordinator_config["training"]
+        mode = training_config.get("offload_mode", offloading.DEFAULT_OFFLOAD_MODE)
+        batch_size = int(training_config["datasets"]["images_per_batch"])
+        resolved_model_path = self.find_model_path(model_path)
+        offload_directory = str(pathlib.Path(resolved_model_path) / "Offload-Cache")
+        plan = offloading.build_training_memory_plan(
+            architecture="ddpm",
+            batch_size=batch_size,
+            device=self.hw.device,
+            configurations=self.mods.denoiser.config,
+            models=[self.mods.denoiser.model],
+            gpu_count=max(1, int(self.hw.gpu_count or 1)),
+            aggressive_acceleration=self.aggressive_acceleration,
+            mode=mode,
+            offload_directory=offload_directory,
+        )
+        self.offloading_plan = plan
+        self.mods.denoiser.apply_offloading_plan(plan)
 
     def setup_mode(
         self,

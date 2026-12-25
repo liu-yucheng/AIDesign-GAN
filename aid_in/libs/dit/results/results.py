@@ -6,6 +6,7 @@
 import pathlib
 import typing
 
+from aid_in.libs import offloading
 from aid_in.libs.dit import contexts, utils
 
 
@@ -145,4 +146,19 @@ class Results:
         """
         current_context = self.find_context(context_argument)
         info = f"Aggressive acceleration: {current_context.aggressive_acceleration}"
+        self.log_line(info, debug_level)
+
+    def log_offloading(
+        self,
+        context_argument: typing.Union[contexts.Context, None] = None,
+        debug_level: int = 0,
+    ) -> None:
+        """Log training memory and offloading plan information.
+
+        Args:
+            context_argument (typing.Union[contexts.Context, None]): Context argument.
+            debug_level (int): Debug level.
+        """
+        current_context = self.find_context(context_argument)
+        info = offloading.format_memory_plan(current_context.offloading_plan)
         self.log_line(info, debug_level)

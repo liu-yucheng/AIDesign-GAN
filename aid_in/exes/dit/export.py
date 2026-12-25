@@ -1,6 +1,6 @@
-""" "aid-in ddpm export" command executable.
+""" "aid-in dit export" command executable.
 
-Child command of "aid-in ddpm".
+Child command of "aid-in dit".
 Can be launched directly.
 """
 
@@ -14,19 +14,19 @@ import sys
 import traceback
 import typing
 
-from aid_in.exes.ddpm.exes import common
-from aid_in.libs.ddpm import coords, defaults, statuses, utils
+from aid_in.exes.dit import common
+from aid_in.libs.dit import coords, defaults, statuses, utils
 
 argument_list = None
 """Consumable copy of the command arguments."""
 
-brief_usage = "aid-in ddpm export <path-to-export>"
+brief_usage = "aid-in dit export <path-to-export>"
 """Brief usage."""
 
 usage = rf"""
 
 Usage: {brief_usage}
-Help: aid-in ddpm help
+Help: aid-in dit help
 
 """.strip()
 """Usage."""
@@ -100,7 +100,7 @@ Please check the export at: {{}}
 none_model_info = rf"""
 
 "{brief_usage}" finds that the "model_path" selection is None
-Please select a model with the "aid-in ddpm model ..." command
+Please select a model with the "aid-in dit model ..." command
 {usage}
 
 """.strip()
@@ -117,7 +117,7 @@ Please check the export at: {}
 
 session_header_info = r"""
 
-AIDesign-In-Modeling DDPM exportation session
+AIDesign-In-Modeling DiT exportation session
 Model path: {}
 Export path: {}
 -
@@ -129,7 +129,7 @@ session_stop_trailer_info = r"""
 
 -
 Execution stopped after: {} (days, hours: minutes: seconds)
-End of AIDesign-In-Modeling DDPM exportation session (stopped from an exception)
+End of AIDesign-In-Modeling DiT exportation session (stopped from an exception)
 
 """.strip()
 """Session trailer information after execution stops."""
@@ -138,7 +138,7 @@ session_completion_trailer_info = r"""
 
 -
 Execution time: {} (days, hours: minutes: seconds)
-End of AIDesign-In-Modeling DDPM exportation session
+End of AIDesign-In-Modeling DiT exportation session
 
 """.strip()
 """Session trailer information after execution completes."""

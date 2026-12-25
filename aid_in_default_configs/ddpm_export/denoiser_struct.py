@@ -2,7 +2,7 @@
 # AIDesign-In-Modeling DDPM default denoiser structure.
 # Weighted layer shortcut residual resize-convolution U-Net with sinusoidal timestep conditioning.
 
-from aid_in.ddpm.libs.modelers import denoising_unet
+from aid_in.libs.ddpm.modelers import denoising_unet
 
 image_resolution = int(self.config["image_resolution"])
 image_channel_count = int(self.config["image_channel_count"])

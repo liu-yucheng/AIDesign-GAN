@@ -87,12 +87,12 @@ fm:
 
 The Python package is `aid_in`.
 
-- `aid_in.gan` is the GAN subpackage.
-- `aid_in.ddpm` is the DDPM subpackage.
-- `aid_in.dit` is the DiT subpackage.
-- `aid_in.fm` is the flow matching subpackage.
-- `aid_in.exes` holds the unified command executables.
+- `aid_in.exes` holds the root command, the top-level help and info commands, and the model command subpackages.
 - `aid_in.libs` holds the shared defaults, package information, and evaluation metrics helpers.
+- `aid_in.libs.gan` is the GAN library subpackage.
+- `aid_in.libs.ddpm` is the DDPM library subpackage.
+- `aid_in.libs.dit` is the DiT library subpackage.
+- `aid_in.libs.fm` is the flow matching library subpackage.
 
 The default configuration folder is `aid_in_default_configs/`.
 The local app data folder is `.aid_in_appdata/`.

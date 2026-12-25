@@ -102,9 +102,10 @@ A subagent that writes one of those languages follows that section of the guide.
 - This repository is the AIDesign-In-Modeling application, which creates, trains, generates from,
   and exports GAN, DDPM, DiT, FM, and later model types.
 - The Python package is `aid_in`.
-  It has `exes/` and `libs/` for shared command and library modules.
-  It also has the model subpackages `gan/`, `ddpm/`, `dit/`, and `fm/`.
-  Each model subpackage has `exes/` for command executables and `libs/` for reusable libraries.
+  It has `exes/` for command executables and `libs/` for reusable libraries.
+  `exes/` holds the root command, the top-level help and info commands, and the model command subpackages
+  `gan/`, `ddpm/`, `dit/`, and `fm/`.
+  `libs/` holds the shared library modules and the model library subpackages `gan/`, `ddpm/`, `dit/`, and `fm/`.
 - `aid_in_default_configs/` holds the default model, export, app data, and test data for GAN, DDPM, DiT, and FM.
 - `.aid_in_appdata/` holds the local command status data.
 - `.aid_in_test_data/` holds the local test data.
@@ -122,7 +123,7 @@ A subagent that writes one of those languages follows that section of the guide.
   `[[tool.uv.index]]` section for the detected CPU or CUDA configuration.
   After the script runs, run `uv lock` and `uv sync`.
 - The default GAN generator and discriminator structures use the weighted layer shortcut residual
-  resize-convolution neural network design in `aid_in/gan/libs/modelers/residual.py`.
+  resize-convolution neural network design in `aid_in/libs/gan/modelers/residual.py`.
   The library provides `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`,
   `WeightedLayerShortcut`, and `StaticReshape`.
   The structure files in the model folders are Python fragments that receive `self`.
@@ -137,13 +138,13 @@ A subagent that writes one of those languages follows that section of the guide.
   The ResNet design maps the 32 by 32 core decoder and encoder through a final or initial
   resize convolution when the configuration resolution is 64 by 64.
 - The default DDPM denoiser uses the weighted layer shortcut residual U-Net design in
-  `aid_in/ddpm/libs/modelers/denoising_unet.py`.
+  `aid_in/libs/ddpm/modelers/denoising_unet.py`.
   It maps a noisy image tensor `(batch, image_channel_count, image_resolution, image_resolution)`
   and a timestep index tensor `(batch,)` to a predicted noise tensor with the same shape as the noisy images.
   The default configuration uses a 64 by 64 image resolution, 3 image channels, 1000 diffusion timesteps,
   a cosine noise schedule, and four resolution levels with channel multipliers `[1, 2, 2, 4]`.
 - The default DiT denoiser uses the MDT Diffusion Transformer design in
-  `aid_in/dit/libs/modelers/mdt_model.py`.
+  `aid_in/libs/dit/modelers/mdt_model.py`.
   It maps a noisy image tensor `(batch, image_channel_count, image_resolution, image_resolution)` and a continuous
   noise level tensor `(batch,)` to a predicted clean image tensor with the same shape as the noisy images.
   The default configuration uses image resolution 64, 3 image channels, patch size 4, hidden size 256,
@@ -151,13 +152,13 @@ A subagent that writes one of those languages follows that section of the guide.
 - The training objective for DDPM follows Ho et al. (2020), and the cosine schedule follows Nichol and Dhariwal (2021).
   The training objective for DiT follows the weighted continuous-time score matching objective in Reuss et al. (2024).
 - The default FM denoiser uses the MDT Diffusion Transformer velocity predictor with AdaLN-Zero conditioning and
-  Full Attention Residuals in `aid_in/fm/libs/modelers/flow_mdt_model.py`.
+  Full Attention Residuals in `aid_in/libs/fm/modelers/flow_mdt_model.py`.
   It maps an interpolant image tensor `(batch, image_channel_count, image_resolution, image_resolution)` and a
   continuous time tensor `(batch,)` to a predicted velocity tensor with the same shape as the interpolant images.
   The training objective is optimal-transport conditional flow matching on a linear interpolant.
   The default recipe uses logit-normal time sampling, exponential moving average weights, and a cosine learning rate
   schedule with warmup.
-  The flow matching schedule, ODE solvers, and time profiles are in `aid_in/fm/libs/flow_matching.py`.
+  The flow matching schedule, ODE solvers, and time profiles are in `aid_in/libs/fm/flow_matching.py`.
 - Keep ONNX and TorchScript export working for the default GAN, DDPM, DiT, and FM models.
 - Training writes evaluation results to the model workspace `Evaluation/` folder.
   The folder holds `training_vs_generated_25_5x5.png`, `evaluation_metrics.json`, `evaluation_metrics.csv`, and

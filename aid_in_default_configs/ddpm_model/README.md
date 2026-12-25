@@ -62,7 +62,7 @@ Coordinator configuration.
 Denoiser structure.
 
 The default structure uses the weighted layer shortcut residual resize-convolution U-Net design in
-`aid_in.ddpm.libs.modelers.denoising_unet`.
+`aid_in.libs.ddpm.modelers.denoising_unet`.
 Each residual layer blends the raw stage input and all previous stage layer outputs with learnable softmax weights
 that initialize equal.
 Every residual convolution uses reflection padding by default.

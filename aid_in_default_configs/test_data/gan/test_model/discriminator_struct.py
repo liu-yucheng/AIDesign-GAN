@@ -5,7 +5,7 @@
 
 from torch import nn
 
-from aid_in.gan.libs.modelers import residual
+from aid_in.libs.gan.modelers import residual
 
 image_resolution = int(self.config["image_resolution"])
 image_channel_count = int(self.config["image_channel_count"])

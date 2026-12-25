@@ -49,6 +49,8 @@ class Context:
         """Hardware information."""
         self.aggressive_acceleration = accelerations.DEFAULT_AGGRESSIVE_ACCELERATION
         """Aggressive acceleration switch."""
+        self.offloading_plan = None
+        """Training memory and offloading plan."""
         torch.set_default_dtype(torch.float32)
 
     def find_model_path(self, model_path_argument: typing.Union[str, None]) -> str:

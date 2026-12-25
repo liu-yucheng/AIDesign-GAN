@@ -72,6 +72,8 @@ class Context:
         """Hardware."""
         self.aggressive_acceleration = accelerations.DEFAULT_AGGRESSIVE_ACCELERATION
         """Aggressive acceleration switch."""
+        self.offloading_plan = None
+        """Training memory and offloading plan."""
 
         # Explicitly set torch default dtype to float32.
         _torch_set_default_dtype(_float32)

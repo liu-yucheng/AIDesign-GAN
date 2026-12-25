@@ -268,18 +268,21 @@ class DenoiserModeler(modeler.Modeler):
         model_training = self.model.training
         self.model.train(True)
 
-        with self.autocast():
-            clean_images = clean_images.to(self.device, non_blocking=self.non_blocking)
-            batch_size = int(clean_images.shape[0])
-            noises = torch.randn_like(clean_images)
-            times = self.schedule.sample_times(batch_size, self.device)
-            noisy_images = self.schedule.interpolate(clean_images, noises, times)
-            target_velocity = self.schedule.target_velocity(clean_images, noises)
-            predicted_velocity = self.model(noisy_images, times)
-            loss = self.schedule.loss(predicted_velocity, target_velocity)
+        with self.activation_offloading():
+            with self.autocast():
+                clean_images = clean_images.to(self.device, non_blocking=self.non_blocking)
+                batch_size = int(clean_images.shape[0])
+                noises = torch.randn_like(clean_images)
+                times = self.schedule.sample_times(batch_size, self.device)
+                noisy_images = self.schedule.interpolate(clean_images, noises, times)
+                target_velocity = self.schedule.target_velocity(clean_images, noises)
+                predicted_velocity = self.model(noisy_images, times)
+                loss = self.schedule.loss(predicted_velocity, target_velocity)
+            # end with
+
+            loss.backward()
         # end with
 
-        loss.backward()
         self.model.train(model_training)
         result = float(loss.detach().cpu().item())
         return result

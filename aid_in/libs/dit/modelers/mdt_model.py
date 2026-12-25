@@ -16,6 +16,7 @@ import typing
 import torch
 from torch import Tensor, nn
 from torch.nn import functional
+from torch.utils.checkpoint import checkpoint
 
 from aid_in.libs.dit.modelers import attention_residuals, dit_model
 
@@ -435,6 +436,8 @@ class MDTDenoiser(nn.Module):
         self._sigma_min = float(sigma_min)
         self._sigma_max = float(sigma_max)
         self._sigma_data = float(sigma_data)
+        self._activation_checkpointing = False
+        """Whether activation checkpointing is enabled for training."""
 
         self._input_projection = dit_model.PatchEmbedding(
             self._image_channel_count,
@@ -463,6 +466,14 @@ class MDTDenoiser(nn.Module):
         nn.init.zeros_(self._final_layer.weight)
         nn.init.zeros_(self._final_layer.bias)
 
+    def set_activation_checkpointing(self, enabled: bool) -> None:
+        """Set whether training uses activation checkpointing.
+
+        Args:
+            enabled (bool): Whether activation checkpointing is enabled.
+        """
+        self._activation_checkpointing = bool(enabled)
+
     def forward(self, noisy_images: Tensor, noise_levels: Tensor) -> Tensor:
         """Predict the denoised image with Karras preconditioning.
 
@@ -473,6 +484,14 @@ class MDTDenoiser(nn.Module):
         Returns:
             torch.Tensor: Predicted clean images with the same shape as the noisy images.
         """
+        if not torch.jit.is_scripting() and self._activation_checkpointing and self.training:
+            result = self._forward_checkpointed(noisy_images, noise_levels)
+        else:
+            result = self._forward_plain(noisy_images, noise_levels)
+        return result
+
+    def _forward_plain(self, noisy_images: Tensor, noise_levels: Tensor) -> Tensor:
+        """Predict clean images without activation checkpointing."""
         batch_size = int(noisy_images.shape[0])
         total_features = self._hidden_size
         sigmas = noise_levels.to(device=noisy_images.device, dtype=torch.float32)
@@ -494,6 +513,61 @@ class MDTDenoiser(nn.Module):
         sources: typing.List[Tensor] = [tokens]
         for block in self._decoder_blocks:
             self_output, cross_output, mlp_output = block(sources, reference, memory, conditioning)
+            sources.append(self_output)
+            sources.append(cross_output)
+            sources.append(mlp_output)
+
+        hidden = self._final_residual(sources, reference)
+        final_modulation = self._final_modulation(functional.silu(conditioning))
+        final_modulation = final_modulation.reshape(batch_size, 2, total_features)
+        final_shift = final_modulation[:, 0, :].unsqueeze(1)
+        final_scale = final_modulation[:, 1, :].unsqueeze(1)
+        hidden = self._final_norm(hidden) * (1.0 + final_scale) + final_shift
+
+        hidden = self._final_layer(hidden)
+        patch = self._patch_size
+        grid_height = self._grid_height
+        grid_width = self._grid_width
+        channels = self._image_channel_count
+        hidden = hidden.reshape(batch_size, grid_height, grid_width, patch, patch, channels)
+        hidden = hidden.permute(0, 5, 1, 3, 2, 4)
+        decoded = hidden.reshape(batch_size, channels, grid_height * patch, grid_width * patch)
+        skip_scale = c_skip.reshape(batch_size, 1, 1, 1)
+        out_scale = c_out.reshape(batch_size, 1, 1, 1)
+        result = skip_scale * noisy_images + out_scale * decoded
+        return result
+
+    def _forward_checkpointed(self, noisy_images: Tensor, noise_levels: Tensor) -> Tensor:
+        """Predict clean images with checkpointed decoder blocks."""
+        batch_size = int(noisy_images.shape[0])
+        total_features = self._hidden_size
+        sigmas = noise_levels.to(device=noisy_images.device, dtype=torch.float32)
+        sigma_squared = sigmas * sigmas
+        data_squared = self._sigma_data * self._sigma_data
+        sigma_sum = sigma_squared + data_squared
+        c_in = torch.rsqrt(sigma_sum)
+        c_skip = data_squared / sigma_sum
+        c_out = sigmas * self._sigma_data * torch.rsqrt(sigma_sum)
+        c_noise = 0.25 * torch.log(torch.clamp(sigmas, min=1e-8))
+
+        scaled_images = noisy_images * c_in.reshape(batch_size, 1, 1, 1)
+        conditioning_embedding = build_continuous_sinusoidal_embedding(c_noise, self._embedding_feature_count)
+        conditioning = self._noise_embedding(conditioning_embedding)
+
+        tokens = self._input_projection(scaled_images)
+        memory = self._encoder(tokens)
+        reference = tokens
+        sources: typing.List[Tensor] = [tokens]
+        for block in self._decoder_blocks:
+            outputs = checkpoint(
+                block,
+                tuple(sources),
+                reference,
+                memory,
+                conditioning,
+                use_reentrant=False,
+            )
+            self_output, cross_output, mlp_output = outputs
             sources.append(self_output)
             sources.append(cross_output)
             sources.append(mlp_output)

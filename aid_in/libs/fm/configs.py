@@ -6,6 +6,7 @@
 import pathlib
 import typing
 
+from aid_in.libs import offloading
 from aid_in.libs.fm import accelerations, defaults, pack_info, utils
 
 
@@ -172,6 +173,11 @@ class CoordsConfig(Config):
             training[acceleration_key] = accelerations.DEFAULT_AGGRESSIVE_ACCELERATION
         cls._verify_boolean(training, acceleration_key)
         training[acceleration_key] = accelerations.verify_acceleration(training[acceleration_key])
+
+        offload_mode_key = "offload_mode"
+        if offload_mode_key not in training:
+            training[offload_mode_key] = offloading.DEFAULT_OFFLOAD_MODE
+        training[offload_mode_key] = offloading.verify_offload_mode(training[offload_mode_key])
 
         cls._verify_integer_alias(training, "iter_count", "iteration_count")
         cls._verify_integer_alias(training, "epochs_per_iter", "epochs_per_iteration")

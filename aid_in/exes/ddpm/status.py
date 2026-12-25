@@ -1,6 +1,6 @@
-""" "aid-in dit reset" command executable.
+""" "aid-in ddpm status" command executable.
 
-Child command of "aid-in dit".
+Child command of "aid-in ddpm".
 Can be launched directly.
 """
 
@@ -10,26 +10,32 @@ Can be launched directly.
 import copy
 import sys
 
-from aid_in.exes.dit.exes import common
-from aid_in.libs.dit import defaults, statuses
+from aid_in.exes.ddpm import common
+from aid_in.libs.ddpm import defaults, statuses
 
 argument_list = None
 """Consumable copy of the command arguments."""
 
-brief_usage = "aid-in dit reset"
+brief_usage = "aid-in ddpm status"
 """Brief usage."""
 
 usage = rf"""
 
 Usage: {brief_usage}
-Help: aid-in dit help
+Help: aid-in ddpm help
 
 """.strip()
 """Usage."""
 
 info = r"""
 
-Completed resetting the app data at: {}
+App data is at: {}
+"aid-in ddpm train" status:
+{}
+"aid-in ddpm generate" status:
+{}
+"aid-in ddpm export ..." status:
+{}
 
 """.strip()
 """Primary information to display."""
@@ -50,15 +56,15 @@ def run() -> None:
 
     if argument_count == 0:
         common.ensure_app_data()
-        train_status = statuses.DiffusionTrainStatus.load_default()
-        generate_status = statuses.DiffusionGenerateStatus.load_default()
-        export_status = statuses.DiffusionExportStatus.load_default()
+        train_status = statuses.DiffusionTrainStatus.load_from_path(defaults.app_data_path)
+        generate_status = statuses.DiffusionGenerateStatus.load_from_path(defaults.app_data_path)
+        export_status = statuses.DiffusionExportStatus.load_from_path(defaults.app_data_path)
 
-        statuses.DiffusionTrainStatus.save_to_path(train_status, defaults.app_data_path)
-        statuses.DiffusionGenerateStatus.save_to_path(generate_status, defaults.app_data_path)
-        statuses.DiffusionExportStatus.save_to_path(export_status, defaults.app_data_path)
+        train_info = "\n".join(common.format_status_lines(train_status))
+        generate_info = "\n".join(common.format_status_lines(generate_status))
+        export_info = "\n".join(common.format_status_lines(export_status))
 
-        print(info.format(defaults.app_data_path))
+        print(info.format(defaults.app_data_path, train_info, generate_info, export_info))
         sys.exit(0)
     else:
         print(too_many_arguments_info.format(argument_count), file=sys.stderr)

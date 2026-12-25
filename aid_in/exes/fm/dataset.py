@@ -11,7 +11,7 @@ import copy
 import pathlib
 import sys
 
-from aid_in.exes.fm.exes import common
+from aid_in.exes.fm import common
 from aid_in.libs.fm import defaults, statuses
 
 argument_list = None

@@ -7,6 +7,7 @@ AIDesign-In-Modeling GAN main command.
 # AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
 import copy
+import importlib
 import sys
 
 from aid_in.libs.gan import pack_info
@@ -84,57 +85,57 @@ def _run_command():
         print(unknown_arg_info.format(command), file=_stderr)
         _exit(1)
     elif command == "help":
-        from aid_in.exes.gan.exes import help as help_command
+        from aid_in.exes.gan import help as help_command
 
         help_command.argv_copy = argv_copy
         help_command.run()
     elif command == "welcome":
-        from aid_in.exes.gan.exes import welcome as welcome_command
+        from aid_in.exes.gan import welcome as welcome_command
 
         welcome_command.argv_copy = argv_copy
         welcome_command.run()
     elif command == "create":
-        from aid_in.exes.gan.exes import create as create_command
+        from aid_in.exes.gan import create as create_command
 
         create_command.argv_copy = argv_copy
         create_command.run()
     elif command == "status":
-        from aid_in.exes.gan.exes import status as status_command
+        from aid_in.exes.gan import status as status_command
 
         status_command.argv_copy = argv_copy
         status_command.run()
     elif command == "model":
-        from aid_in.exes.gan.exes import model as model_command
+        from aid_in.exes.gan import model as model_command
 
         model_command.argv_copy = argv_copy
         model_command.run()
     elif command == "dataset":
-        from aid_in.exes.gan.exes import dataset as dataset_command
+        from aid_in.exes.gan import dataset as dataset_command
 
         dataset_command.argv_copy = argv_copy
         dataset_command.run()
     elif command == "generate":
-        from aid_in.exes.gan.exes import generate as generate_command
+        from aid_in.exes.gan import generate as generate_command
 
         generate_command.argv_copy = argv_copy
         generate_command.run()
     elif command == "train":
-        from aid_in.exes.gan.exes import train as train_command
+        from aid_in.exes.gan import train as train_command
 
         train_command.argv_copy = argv_copy
         train_command.run()
     elif command == "reset":
-        from aid_in.exes.gan.exes import reset as reset_command
+        from aid_in.exes.gan import reset as reset_command
 
         reset_command.argv_copy = argv_copy
         reset_command.run()
     elif command == "export":
-        from aid_in.exes.gan.exes import export as export_command
+        from aid_in.exes.gan import export as export_command
 
         export_command.argv_copy = argv_copy
         export_command.run()
     elif command == "info":
-        from aid_in.exes.gan.exes import info as info_command
+        info_command = importlib.import_module("aid_in.exes.gan.info")
 
         info_command.argv_copy = argv_copy
         info_command.run()

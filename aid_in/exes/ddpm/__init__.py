@@ -61,7 +61,7 @@ def run(argument_list=None) -> None:
         print(f'"aid-in ddpm <command> ..." gets an unknown command: {command}', file=sys.stderr)
         sys.exit(1)
 
-    module = importlib.import_module(f"aid_in.exes.ddpm.exes.{COMMAND_MODULES[command]}")
+    module = importlib.import_module(f"aid_in.exes.ddpm.{COMMAND_MODULES[command]}")
     module.argument_list = argument_list
     module.run()
 

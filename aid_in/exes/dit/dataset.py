@@ -1,6 +1,6 @@
-""" "aid-in ddpm dataset" command executable.
+""" "aid-in dit dataset" command executable.
 
-Child command of "aid-in ddpm".
+Child command of "aid-in dit".
 Can be launched directly.
 """
 
@@ -11,19 +11,19 @@ import copy
 import pathlib
 import sys
 
-from aid_in.exes.ddpm.exes import common
-from aid_in.libs.ddpm import defaults, statuses
+from aid_in.exes.dit import common
+from aid_in.libs.dit import defaults, statuses
 
 argument_list = None
 """Consumable copy of the command arguments."""
 
-brief_usage = "aid-in ddpm dataset <path-to-dataset>"
+brief_usage = "aid-in dit dataset <path-to-dataset>"
 """Brief usage."""
 
 usage = rf"""
 
 Usage: {brief_usage}
-Help: aid-in ddpm help
+Help: aid-in dit help
 
 """.strip()
 """Usage."""
@@ -31,7 +31,7 @@ Help: aid-in ddpm help
 info = r"""
 
 Selected the dataset at: {}
-Applied the selection to "aid-in ddpm train"
+Applied the selection to "aid-in dit train"
 
 """.strip()
 """Primary information to display."""

@@ -6,6 +6,7 @@
 import os
 import typing
 
+from aid_in.libs import offloading
 from aid_in.libs.gan import contexts, utils
 
 _Context = contexts.Context
@@ -185,4 +186,16 @@ class Results:
         c: _Context = self.find_context(context)
 
         info = f"Aggressive acceleration: {c.aggressive_acceleration}"
+        self.logln(info, debug_level)
+
+    def log_offloading(self, context=None, debug_level=0):
+        """Logs the training memory and offloading plan info.
+
+        Args:
+            context: optional context
+            debug_level: an optional debug level
+        """
+        c: _Context = self.find_context(context)
+
+        info = offloading.format_memory_plan(c.offloading_plan)
         self.logln(info, debug_level)

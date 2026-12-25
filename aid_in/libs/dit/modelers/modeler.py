@@ -9,6 +9,7 @@ import typing
 
 import torch
 
+from aid_in.libs import offloading
 from aid_in.libs.dit import accelerations
 from aid_in.libs.dit.modelers import _helpers
 
@@ -72,6 +73,8 @@ class Modeler:
         """Epoch number of the latest saved checkpoint."""
         self.loaded_training_state: typing.Union[dict, None] = None
         """Training loop information loaded from the latest checkpoint."""
+        self.offloading_plan: typing.Union[offloading.MemoryPlan, None] = None
+        """Training memory and offloading plan."""
 
     def _init_after_model_setup(self, train: bool = True) -> None:
         """Initialize parameters, optimizer, and size fields after model setup.
@@ -196,6 +199,57 @@ class Modeler:
             input_names=self.input_names,
             output_names=["predicted_clean"],
         )
+
+    def apply_offloading_plan(self, plan: typing.Union[offloading.MemoryPlan, None]) -> None:
+        """Apply a training memory plan to the modeler and its model.
+
+        Args:
+            plan (typing.Union[offloading.MemoryPlan, None]): Training memory plan.
+        """
+        self.offloading_plan = plan
+        checkpointing = bool(plan is not None and plan.activation_checkpointing)
+        offloading.set_activation_checkpointing(self.model, checkpointing)
+
+    def activation_offloading(self) -> typing.Any:
+        """Create the activation offloading context selected by the memory plan.
+
+        Returns:
+            typing.Any: Activation offload context or a null context.
+        """
+        result = offloading.create_activation_offload_context(self.offloading_plan)
+        return result
+
+    def train_batch(self, clean_images: torch.Tensor) -> float:
+        """Run training backward passes for one configured effective batch.
+
+        The method splits the batch by the planned micro-batch size.
+        It accumulates gradients and returns the sample-weighted mean loss.
+        The caller must still clear gradients before the first pass and step the optimizer once after the batch.
+
+        Args:
+            clean_images (torch.Tensor): Clean images with shape `(batch, channels, height, width)`.
+
+        Returns:
+            float: Sample-weighted mean loss value.
+        """
+        total_count = int(clean_images.shape[0])
+        micro_batch_size = (
+            int(self.offloading_plan.micro_batch_size) if self.offloading_plan is not None else total_count
+        )
+        if micro_batch_size < 1:
+            micro_batch_size = 1
+        if micro_batch_size >= total_count:
+            result = self.train(clean_images)
+            return result
+
+        total_loss = 0.0
+        for start_index in range(0, total_count, micro_batch_size):
+            chunk = clean_images[start_index : start_index + micro_batch_size]
+            chunk_count = int(chunk.shape[0])
+            chunk_loss = self.train(chunk)
+            total_loss += float(chunk_loss) * float(chunk_count)
+        result = total_loss / float(max(1, total_count))
+        return result
 
     def autocast(self) -> typing.Any:
         """Create the automatic mixed precision context.

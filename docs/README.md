@@ -9,6 +9,8 @@ and FM models.
 - [Architecture](architecture.md) describes the unified package layout, shared libraries, and model subpackages.
 - [Algorithms](algorithms.md) describes the GAN, DDPM, DiT, and FM algorithms and losses.
 - [FM research notes](fm-research.md) describes the flow matching literature and selected techniques.
+- [Training acceleration research](training-acceleration-research.md) describes the memory capacity options and local
+  measurements.
 - [Development guide](development.md) describes the environment, tests, style, and release workflow.
 
 # Quick Start

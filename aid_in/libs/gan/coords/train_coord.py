@@ -95,6 +95,9 @@ class TrainCoord(_Coord):
         self._context.setup_mods()
         self._results.log_mods()
 
+        self._context.setup_offloading()
+        self._results.log_offloading()
+
         self._context.setup_labels()
         self._results.log_labels()
 

@@ -14,6 +14,7 @@ import typing
 
 import torch
 from torch import Tensor, nn
+from torch.utils.checkpoint import checkpoint
 
 from aid_in.libs.ddpm.modelers import residual
 
@@ -338,6 +339,8 @@ class DenoisingResidualUNet(nn.Module):
         self._image_channel_count = int(image_channel_count)
         self._level_count = level_count
         self._up_stage_count = level_count - 1
+        self._activation_checkpointing = False
+        """Whether activation checkpointing is enabled for training."""
 
         timestep_table = build_sinusoidal_timestep_table(int(timestep_count), embedding_count)
         self.register_buffer("_timestep_table", timestep_table)
@@ -407,6 +410,14 @@ class DenoisingResidualUNet(nn.Module):
             ),
         )
 
+    def set_activation_checkpointing(self, enabled: bool) -> None:
+        """Set whether training uses activation checkpointing.
+
+        Args:
+            enabled (bool): Whether activation checkpointing is enabled.
+        """
+        self._activation_checkpointing = bool(enabled)
+
     def forward(self, noisy_images: Tensor, timesteps: Tensor) -> Tensor:
         """Predict the noise in the noisy images.
 
@@ -417,6 +428,14 @@ class DenoisingResidualUNet(nn.Module):
         Returns:
             torch.Tensor: Predicted noise with the same shape as the noisy images.
         """
+        if not torch.jit.is_scripting() and self._activation_checkpointing and self.training:
+            result = self._forward_checkpointed(noisy_images, timesteps)
+        else:
+            result = self._forward_plain(noisy_images, timesteps)
+        return result
+
+    def _forward_plain(self, noisy_images: Tensor, timesteps: Tensor) -> Tensor:
+        """Predict noise without activation checkpointing."""
         time_embeddings = self._timestep_table.index_select(0, timesteps)
         time_embeddings = self._time_projection(time_embeddings)
 
@@ -438,6 +457,33 @@ class DenoisingResidualUNet(nn.Module):
         skip_index = self._level_count - 2
         for stage in self._up_stages:
             hidden = stage(hidden, skip_features[skip_index], time_embeddings)
+            skip_index -= 1
+        # end for
+
+        result = self._output_projection(hidden)
+        return result
+
+    def _forward_checkpointed(self, noisy_images: Tensor, timesteps: Tensor) -> Tensor:
+        """Predict noise with non-reentrant activation checkpointing on the U-Net stages."""
+        time_embeddings = self._timestep_table.index_select(0, timesteps)
+        time_embeddings = self._time_projection(time_embeddings)
+
+        hidden = self._input_projection(noisy_images)
+        skip_features: typing.List[Tensor] = []
+
+        for stage in self._down_stages:
+            features, hidden = checkpoint(stage, hidden, time_embeddings, use_reentrant=False)
+            skip_features.append(features)
+        # end for
+
+        bottleneck_sources: typing.List[Tensor] = [hidden]
+        bottleneck_cache: typing.Optional[typing.Dict[int, Tensor]] = {}
+        hidden = self._bottleneck_first(hidden, time_embeddings, bottleneck_sources, bottleneck_cache)
+        hidden = self._bottleneck_second(hidden, time_embeddings, bottleneck_sources, bottleneck_cache)
+
+        skip_index = self._level_count - 2
+        for stage in self._up_stages:
+            hidden = checkpoint(stage, hidden, skip_features[skip_index], time_embeddings, use_reentrant=False)
             skip_index -= 1
         # end for
 

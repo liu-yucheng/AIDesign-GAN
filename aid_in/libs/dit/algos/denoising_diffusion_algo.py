@@ -39,7 +39,7 @@ class DenoisingDiffusionAlgo(algo.Algo):
         for batch in current_context.data.train.loader:
             clean_images = batch[0]
             denoiser.clear_grads()
-            loss = denoiser.train(clean_images)
+            loss = denoiser.train_batch(clean_images)
             denoiser.step_optim()
             current_context.latest.training_loss = loss
             losses.append(loss)

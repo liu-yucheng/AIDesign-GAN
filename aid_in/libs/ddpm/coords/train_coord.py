@@ -74,6 +74,8 @@ class TrainCoord(coord.Coord):
         self._results.log_data()
         self._context.setup_mods()
         self._results.log_mods()
+        self._context.setup_offloading()
+        self._results.log_offloading()
         self._context.setup_loops()
         self._context.setup_stats()
         self._context.setup_mode()

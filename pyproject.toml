@@ -1,6 +1,6 @@
 [project]
 name = "aid-in"
-version = "3.1.0"
+version = "3.2.0"
 description = "AIDesign in-modeling application."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -21,7 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
-aid-in = "aid_in.exes.aid_in:main"
+aid-in = "aid_in.exes:main"
 
 [dependency-groups]
 dev = [

@@ -1,7 +1,7 @@
 # Flow Matching Research Notes
 
 This note summarizes the flow matching literature downloaded to `.refs/fm/related-works/` and the technique
-combination selected for the `aid_in.fm` subpackage.
+combination selected for the `aid_in.libs.fm` subpackage.
 
 # Source Corpus
 
@@ -63,7 +63,7 @@ larger resolutions.
 
 Scalable Interpolant Transformers (SiT) showed that the flow matching objective improves over diffusion on an
 identical Diffusion Transformer backbone (Ma et al., 2024).
-The existing MDT Diffusion Transformer in `aid_in.dit` already provides the customized design used by this
+The existing MDT Diffusion Transformer in `aid_in.libs.dit` already provides the customized design used by this
 repository: AdaLN-Zero modulation from Peebles and Xie (2022), Full Attention Residuals from Kimi Team (2026),
 zero-initialized modulation and output layers, and n-dimensional linear interpolation for shape matching.
 The flow matching model reuses these modules as a velocity predictor and keeps the same zero-initialized output
@@ -97,7 +97,7 @@ The corpus supports four practical additions for limited compute:
 
 # Selected Technique Combination
 
-The `aid_in.fm` implementation combines the following techniques.
+The `aid_in.libs.fm` implementation combines the following techniques.
 
 1. Optimal-transport conditional flow matching with a linear interpolant and velocity prediction.
 2. Logit-normal time sampling with a configurable time shift.

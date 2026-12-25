@@ -63,7 +63,7 @@ Coordinator configuration.
 Denoiser structure.
 
 The default structure uses the Diffusion Transformer design with adaLN-Zero conditioning and Full Attention Residuals
-in `aid_in.dit.libs.modelers.mdt_model`.
+in `aid_in.libs.dit.modelers.mdt_model`.
 Each decoder block regresses nine shift, scale, and gate vectors from the noise-level conditioning.
 The modulation projections and the final decoder layer initialize to zero.
 The forward pass applies Karras preconditioning to the continuous noise level.

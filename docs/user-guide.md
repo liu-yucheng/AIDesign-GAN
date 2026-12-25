@@ -103,10 +103,10 @@ The application executes the fragment with a `self` object that has the followin
 - `self.config` is the model configuration dictionary.
 - `self.model` is the model attribute that the fragment sets.
 
-The GAN default structure files import the weighted layer shortcut modules from `aid_in.gan.libs.modelers.residual`.
-The DDPM default structure file imports `DenoisingResidualUNet` from `aid_in.ddpm.libs.modelers.denoising_unet`.
-The DiT default structure file imports `MDTDenoiser` from `aid_in.dit.libs.modelers.mdt_model`.
-The FM default structure file imports `FlowMDTDenoiser` from `aid_in.fm.libs.modelers.flow_mdt_model`.
+The GAN default structure files import the weighted layer shortcut modules from `aid_in.libs.gan.modelers.residual`.
+The DDPM default structure file imports `DenoisingResidualUNet` from `aid_in.libs.ddpm.modelers.denoising_unet`.
+The DiT default structure file imports `MDTDenoiser` from `aid_in.libs.dit.modelers.mdt_model`.
+The FM default structure file imports `FlowMDTDenoiser` from `aid_in.libs.fm.modelers.flow_mdt_model`.
 
 The GAN generator maps a `3 x 8 x 8` noise tensor to a `3 x 64 x 64` image.
 The GAN discriminator maps a `3 x 64 x 64` image to a `1 x 1 x 1` label.

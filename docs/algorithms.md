@@ -452,7 +452,7 @@ The shift `r` moves more training weight toward the data end for larger image re
 # Velocity Prediction Network
 
 The velocity network uses the MDT Diffusion Transformer encoder-decoder with AdaLN-Zero conditioning and Full
-Attention Residuals in `aid_in.fm.libs.modelers`.
+Attention Residuals in `aid_in.libs.fm.modelers`.
 Each decoder block starts as the identity map because the modulation projections and output layer initialize to zero.
 The forward pass receives the interpolant state and the continuous flow time and returns the predicted velocity.
 

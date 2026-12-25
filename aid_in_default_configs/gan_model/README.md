@@ -91,7 +91,7 @@ Discriminator structure.
 
 The default structure uses the weighted layer shortcut residual resize-convolution neural network design.
 It imports `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`, and `StaticReshape` from
-`aid_in.gan.libs.modelers.residual`.
+`aid_in.libs.gan.modelers.residual`.
 Each residual layer blends the raw model input and all previous layer outputs with learnable softmax weights that
 initialize equal.
 
@@ -124,7 +124,7 @@ Generator structure.
 
 The default structure uses the weighted layer shortcut residual resize-convolution neural network design.
 It imports `ResidualConvolution`, `ResidualLinear`, `ResidualSequential`, and `StaticReshape` from
-`aid_in.gan.libs.modelers.residual`.
+`aid_in.libs.gan.modelers.residual`.
 Each residual layer blends the raw model input and all previous layer outputs with learnable softmax weights that
 initialize equal.
 

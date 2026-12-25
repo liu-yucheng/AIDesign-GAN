@@ -2,7 +2,7 @@
 # AIDesign-In-Modeling FM default denoiser structure.
 # MDT Diffusion Transformer velocity predictor with AdaLN-Zero and Attention Residuals.
 
-from aid_in.fm.libs.modelers import flow_mdt_model
+from aid_in.libs.fm.modelers import flow_mdt_model
 
 image_resolution = int(self.config["image_resolution"])
 image_channel_count = int(self.config["image_channel_count"])

@@ -5,9 +5,9 @@
 
 import sys
 
-from aid_in import ddpm as _ddpm_subpackage
-from aid_in import dit as _dit_subpackage
-from aid_in import gan as _gan_subpackage
+from aid_in.libs import ddpm as _ddpm_subpackage
+from aid_in.libs import dit as _dit_subpackage
+from aid_in.libs import gan as _gan_subpackage
 
 sys.modules.setdefault("aidesign_ddpm", _ddpm_subpackage)
 sys.modules.setdefault("aidesign_dit", _dit_subpackage)

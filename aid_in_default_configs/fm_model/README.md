@@ -63,7 +63,7 @@ Coordinator configuration.
 Denoiser structure.
 
 The default structure uses the MDT Diffusion Transformer velocity predictor with AdaLN-Zero conditioning and Full
-Attention Residuals in `aid_in.fm.libs.modelers.flow_mdt_model`.
+Attention Residuals in `aid_in.libs.fm.modelers.flow_mdt_model`.
 Each decoder block regresses nine shift, scale, and gate vectors from the time conditioning.
 The modulation projections and the final decoder layer initialize to zero.
 Each attention residual aggregates the token embedding and all earlier sublayer outputs with softmax attention.

@@ -44,13 +44,13 @@ The tests are grouped by package area:
 
 - `aid_in/tests/test_unified_cli.py` tests the unified `aid-in` command entry and model group help commands.
 - `aid_in/tests/test_evaluation_metrics.py` tests the shared evaluation metrics helper.
-- `aid_in/gan/tests/` tests the GAN command executables, configuration, acceleration modes, residual layers, and
+- `aid_in/tests/gan/` tests the GAN command executables, configuration, acceleration modes, residual layers, and
   training checkpoints.
-- `aid_in/ddpm/tests/` tests the DDPM command executables, configuration, acceleration modes, diffusion, denoiser
+- `aid_in/tests/ddpm/` tests the DDPM command executables, configuration, acceleration modes, diffusion, denoiser
   structure, residual layers, stable U-Net, and training checkpoints.
-- `aid_in/dit/tests/` tests the DiT command executables, configuration, acceleration modes, diffusion, denoiser
+- `aid_in/tests/dit/` tests the DiT command executables, configuration, acceleration modes, diffusion, denoiser
   structure, DiT model, MDT model, and training checkpoints.
-- `aid_in/fm/tests/` tests the FM command executables, configuration, acceleration modes, flow matching schedule,
+- `aid_in/tests/fm/` tests the FM command executables, configuration, acceleration modes, flow matching schedule,
   ODE integration, denoiser structure, and training checkpoints.
 
 The tests use the default test models and datasets in `aid_in_default_configs/test_data/`.
@@ -99,6 +99,6 @@ Merge the development updates with `gbu merge-dev-updates`.
 Tag the main branch with `gbu tag-main v<major>.<minor>.<patch>`.
 Push the branches and tags with `gbu push-updates`.
 
-The current version is 3.1.0.
+The current version is 3.2.0.
 
 Do not commit `.venv`, app data, or test data.

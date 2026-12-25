@@ -5,7 +5,7 @@
 
 from torch import nn
 
-from aid_in.gan.libs.modelers import residual
+from aid_in.libs.gan.modelers import residual
 
 noise_resolution = int(self.config["noise_resolution"])
 noise_channel_count = int(self.config["noise_channel_count"])

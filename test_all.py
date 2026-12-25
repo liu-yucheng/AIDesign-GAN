@@ -12,10 +12,10 @@ _package_path = _repository_path / "aid_in"
 """Main package path."""
 _test_paths = [
     _package_path / "tests",
-    _package_path / "gan" / "tests",
-    _package_path / "ddpm" / "tests",
-    _package_path / "dit" / "tests",
-    _package_path / "fm" / "tests",
+    _package_path / "tests" / "gan",
+    _package_path / "tests" / "ddpm",
+    _package_path / "tests" / "dit",
+    _package_path / "tests" / "fm",
 ]
 """Test directories."""
 

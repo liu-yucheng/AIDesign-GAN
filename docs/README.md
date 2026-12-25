@@ -26,7 +26,7 @@ Run `uv run pytest` to run the test suite.
 
 - The package name is `aid_in`.
 - The command name is `aid-in`.
-- The model subpackages are `aid_in.gan`, `aid_in.ddpm`, `aid_in.dit`, and `aid_in.fm`.
+- The model library subpackages are `aid_in.libs.gan`, `aid_in.libs.ddpm`, `aid_in.libs.dit`, and `aid_in.libs.fm`.
 - The default configuration folder is `aid_in_default_configs/`.
 - The local app data folder is `.aid_in_appdata/`.
 - The local test data folder is `.aid_in_test_data/`.

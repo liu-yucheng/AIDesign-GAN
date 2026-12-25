@@ -2,7 +2,7 @@
 # AIDesign-In-Modeling DiT default denoiser structure.
 # MDT-style Diffusion Transformer with AdaLN-Zero, Karras preconditioning, and Attention Residuals.
 
-from aid_in.dit.libs.modelers import mdt_model
+from aid_in.libs.dit.modelers import mdt_model
 
 image_resolution = int(self.config["image_resolution"])
 image_channel_count = int(self.config["image_channel_count"])

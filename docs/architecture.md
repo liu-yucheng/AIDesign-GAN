@@ -68,6 +68,7 @@ aid_in/
     __init__.py
     defaults.py
     evaluation.py
+    offloading.py
     pack_info.py
     gan/
       __init__.py
@@ -79,6 +80,7 @@ aid_in/
       __init__.py
   tests/
     test_evaluation_metrics.py
+    test_offloading.py
     test_unified_cli.py
     gan/
     ddpm/
@@ -131,6 +133,12 @@ data.
 `aid_in/libs/evaluation.py` implements the shared evaluation metrics helper.
 The helper compares training and generated image tensors and writes the metric JSON file, the metric CSV file, and
 the histogram comparison figure.
+
+`aid_in/libs/offloading.py` implements the shared training memory detector, estimator, planner, and activation
+offload contexts.
+The planner selects GPU-resident training first, GPU-only activation checkpointing and gradient accumulation second,
+CPU activation offloading third, and SSD activation offloading last.
+The module imports optional dependencies only inside the functions that need them.
 
 # GAN Subpackage
 

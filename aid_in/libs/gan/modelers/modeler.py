@@ -9,6 +9,7 @@ from os import path as ospath
 import torch
 from torch import nn, optim
 
+from aid_in.libs import offloading
 from aid_in.libs.gan import accelerations
 from aid_in.libs.gan import optims as libs_optims
 from aid_in.libs.gan.modelers import _helpers
@@ -127,6 +128,8 @@ class Modeler:
         """Epoch number of the latest saved checkpoint."""
         self.loaded_training_state = None
         """Training loop information loaded from the latest checkpoint."""
+        self.offloading_plan = None
+        """Training memory and offloading plan."""
 
     def _init_after_model_setup(self, train=True):
         """Initialize the instance with the given arguments after the model setup.
@@ -256,6 +259,25 @@ class Modeler:
 
         _save_torch_script(self.model, script_loc, self.input_shape, self.torch_cpu, self.device)
         _save_onnx(self.model, onnx_loc, self.input_shape, self.torch_cpu, self.device)
+
+    def apply_offloading_plan(self, plan):
+        """Applies a training memory plan to the modeler and its model.
+
+        Args:
+            plan: an optional training memory plan
+        """
+        self.offloading_plan = plan
+        checkpointing = bool(plan is not None and plan.activation_checkpointing)
+        offloading.set_activation_checkpointing(self.model, checkpointing)
+
+    def activation_offloading(self):
+        """Creates the activation offloading context selected by the memory plan.
+
+        Returns:
+            result: an activation offload context or a null context
+        """
+        result = offloading.create_activation_offload_context(self.offloading_plan)
+        return result
 
     def autocast(self):
         """Creates the automatic mixed precision context for this modeler.

@@ -110,17 +110,20 @@ class DenoiserModeler(modeler.Modeler):
         model_training = self.model.training
         self.model.train(True)
 
-        with self.autocast():
-            clean_images = clean_images.to(self.device, non_blocking=self.non_blocking)
-            batch_size = int(clean_images.shape[0])
-            timesteps = self.schedule.sample_timesteps(batch_size, self.device)
-            noise = torch.randn_like(clean_images)
-            noisy_images = self.schedule.add_noise(clean_images, noise, timesteps)
-            predicted_noise = self.model(noisy_images, timesteps)
-            loss = torch.nn.functional.mse_loss(predicted_noise.float(), noise.float())
+        with self.activation_offloading():
+            with self.autocast():
+                clean_images = clean_images.to(self.device, non_blocking=self.non_blocking)
+                batch_size = int(clean_images.shape[0])
+                timesteps = self.schedule.sample_timesteps(batch_size, self.device)
+                noise = torch.randn_like(clean_images)
+                noisy_images = self.schedule.add_noise(clean_images, noise, timesteps)
+                predicted_noise = self.model(noisy_images, timesteps)
+                loss = torch.nn.functional.mse_loss(predicted_noise.float(), noise.float())
+            # end with
+
+            loss.backward()
         # end with
 
-        loss.backward()
         self.model.train(model_training)
         result = float(loss.detach().cpu().item())
         return result

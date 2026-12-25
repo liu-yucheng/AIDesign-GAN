@@ -1,6 +1,6 @@
-""" "aid-in dit model" command executable.
+""" "aid-in ddpm model" command executable.
 
-Child command of "aid-in dit".
+Child command of "aid-in ddpm".
 Can be launched directly.
 """
 
@@ -11,19 +11,19 @@ import copy
 import pathlib
 import sys
 
-from aid_in.exes.dit.exes import common
-from aid_in.libs.dit import defaults, statuses
+from aid_in.exes.ddpm import common
+from aid_in.libs.ddpm import defaults, statuses
 
 argument_list = None
 """Consumable copy of the command arguments."""
 
-brief_usage = "aid-in dit model <path-to-model>"
+brief_usage = "aid-in ddpm model <path-to-model>"
 """Brief usage."""
 
 usage = rf"""
 
 Usage: {brief_usage}
-Help: aid-in dit help
+Help: aid-in ddpm help
 
 """.strip()
 """Usage."""
@@ -32,7 +32,7 @@ info = r"""
 
 Selected the model at: {}
 Applied the selection to the following commands:
-    "aid-in dit train", "aid-in dit generate", "aid-in dit export ..."
+    "aid-in ddpm train", "aid-in ddpm generate", "aid-in ddpm export ..."
 
 """.strip()
 """Primary information to display."""

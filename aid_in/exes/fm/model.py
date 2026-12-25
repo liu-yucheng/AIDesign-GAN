@@ -1,6 +1,6 @@
-""" "aid-in ddpm model" command executable.
+""" "aid-in fm model" command executable.
 
-Child command of "aid-in ddpm".
+Child command of "aid-in fm".
 Can be launched directly.
 """
 
@@ -11,19 +11,19 @@ import copy
 import pathlib
 import sys
 
-from aid_in.exes.ddpm.exes import common
-from aid_in.libs.ddpm import defaults, statuses
+from aid_in.exes.fm import common
+from aid_in.libs.fm import defaults, statuses
 
 argument_list = None
 """Consumable copy of the command arguments."""
 
-brief_usage = "aid-in ddpm model <path-to-model>"
+brief_usage = "aid-in fm model <path-to-model>"
 """Brief usage."""
 
 usage = rf"""
 
 Usage: {brief_usage}
-Help: aid-in ddpm help
+Help: aid-in fm help
 
 """.strip()
 """Usage."""
@@ -32,7 +32,7 @@ info = r"""
 
 Selected the model at: {}
 Applied the selection to the following commands:
-    "aid-in ddpm train", "aid-in ddpm generate", "aid-in ddpm export ..."
+    "aid-in fm train", "aid-in fm generate", "aid-in fm export ..."
 
 """.strip()
 """Primary information to display."""
@@ -96,21 +96,21 @@ def run() -> None:
             sys.exit(1)
 
         common.ensure_app_data()
-        train_status = statuses.DiffusionTrainStatus.load_from_path(defaults.app_data_path)
-        generate_status = statuses.DiffusionGenerateStatus.load_from_path(defaults.app_data_path)
-        export_status = statuses.DiffusionExportStatus.load_from_path(defaults.app_data_path)
+        train_status = statuses.FlowMatchingTrainStatus.load_from_path(defaults.app_data_path)
+        generate_status = statuses.FlowMatchingGenerateStatus.load_from_path(defaults.app_data_path)
+        export_status = statuses.FlowMatchingExportStatus.load_from_path(defaults.app_data_path)
 
         train_status["model_path"] = resolved_model_path
         generate_status["model_path"] = resolved_model_path
         export_status["model_path"] = resolved_model_path
 
-        train_status = statuses.DiffusionTrainStatus.verify(train_status)
-        generate_status = statuses.DiffusionGenerateStatus.verify(generate_status)
-        export_status = statuses.DiffusionExportStatus.verify(export_status)
+        train_status = statuses.FlowMatchingTrainStatus.verify(train_status)
+        generate_status = statuses.FlowMatchingGenerateStatus.verify(generate_status)
+        export_status = statuses.FlowMatchingExportStatus.verify(export_status)
 
-        statuses.DiffusionTrainStatus.save_to_path(train_status, defaults.app_data_path)
-        statuses.DiffusionGenerateStatus.save_to_path(generate_status, defaults.app_data_path)
-        statuses.DiffusionExportStatus.save_to_path(export_status, defaults.app_data_path)
+        statuses.FlowMatchingTrainStatus.save_to_path(train_status, defaults.app_data_path)
+        statuses.FlowMatchingGenerateStatus.save_to_path(generate_status, defaults.app_data_path)
+        statuses.FlowMatchingExportStatus.save_to_path(export_status, defaults.app_data_path)
 
         print(info.format(resolved_model_path))
         sys.exit(0)

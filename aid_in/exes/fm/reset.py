@@ -1,6 +1,6 @@
-""" "aid-in ddpm reset" command executable.
+""" "aid-in fm reset" command executable.
 
-Child command of "aid-in ddpm".
+Child command of "aid-in fm".
 Can be launched directly.
 """
 
@@ -10,19 +10,19 @@ Can be launched directly.
 import copy
 import sys
 
-from aid_in.exes.ddpm.exes import common
-from aid_in.libs.ddpm import defaults, statuses
+from aid_in.exes.fm import common
+from aid_in.libs.fm import defaults, statuses
 
 argument_list = None
 """Consumable copy of the command arguments."""
 
-brief_usage = "aid-in ddpm reset"
+brief_usage = "aid-in fm reset"
 """Brief usage."""
 
 usage = rf"""
 
 Usage: {brief_usage}
-Help: aid-in ddpm help
+Help: aid-in fm help
 
 """.strip()
 """Usage."""
@@ -50,13 +50,13 @@ def run() -> None:
 
     if argument_count == 0:
         common.ensure_app_data()
-        train_status = statuses.DiffusionTrainStatus.load_default()
-        generate_status = statuses.DiffusionGenerateStatus.load_default()
-        export_status = statuses.DiffusionExportStatus.load_default()
+        train_status = statuses.FlowMatchingTrainStatus.load_default()
+        generate_status = statuses.FlowMatchingGenerateStatus.load_default()
+        export_status = statuses.FlowMatchingExportStatus.load_default()
 
-        statuses.DiffusionTrainStatus.save_to_path(train_status, defaults.app_data_path)
-        statuses.DiffusionGenerateStatus.save_to_path(generate_status, defaults.app_data_path)
-        statuses.DiffusionExportStatus.save_to_path(export_status, defaults.app_data_path)
+        statuses.FlowMatchingTrainStatus.save_to_path(train_status, defaults.app_data_path)
+        statuses.FlowMatchingGenerateStatus.save_to_path(generate_status, defaults.app_data_path)
+        statuses.FlowMatchingExportStatus.save_to_path(export_status, defaults.app_data_path)
 
         print(info.format(defaults.app_data_path))
         sys.exit(0)

@@ -11,63 +11,59 @@ aid_in/
     info.py
     gan/
       __init__.py
-      exes/
-        create.py
-        dataset.py
-        export.py
-        generate.py
-        help.py
-        info.py
-        model.py
-        reset.py
-        status.py
-        train.py
-        welcome.py
+      create.py
+      dataset.py
+      export.py
+      generate.py
+      help.py
+      info.py
+      model.py
+      reset.py
+      status.py
+      train.py
+      welcome.py
     ddpm/
       __init__.py
-      exes/
-        common.py
-        create.py
-        dataset.py
-        export.py
-        generate.py
-        help.py
-        info.py
-        model.py
-        reset.py
-        status.py
-        train.py
-        welcome.py
+      common.py
+      create.py
+      dataset.py
+      export.py
+      generate.py
+      help.py
+      info.py
+      model.py
+      reset.py
+      status.py
+      train.py
+      welcome.py
     dit/
       __init__.py
-      exes/
-        common.py
-        create.py
-        dataset.py
-        export.py
-        generate.py
-        help.py
-        info.py
-        model.py
-        reset.py
-        status.py
-        train.py
-        welcome.py
+      common.py
+      create.py
+      dataset.py
+      export.py
+      generate.py
+      help.py
+      info.py
+      model.py
+      reset.py
+      status.py
+      train.py
+      welcome.py
     fm/
       __init__.py
-      exes/
-        common.py
-        create.py
-        dataset.py
-        export.py
-        generate.py
-        help.py
-        info.py
-        model.py
-        reset.py
-        status.py
-        train.py
-        welcome.py
+      common.py
+      create.py
+      dataset.py
+      export.py
+      generate.py
+      help.py
+      info.py
+      model.py
+      reset.py
+      status.py
+      train.py
+      welcome.py
   libs/
     __init__.py
     defaults.py
@@ -121,7 +117,7 @@ The model group executables are:
 
 `aid_in/exes/help.py` and `aid_in/exes/info.py` implement the top-level help and info commands.
 
-Each model group executable dispatches to its child command modules in its `exes/` directory.
+Each model group executable dispatches to its child command modules in its package directory.
 Each child command reads the app data from `.aid_in_appdata/`.
 The default app data files are in `aid_in_default_configs/app_data/`.
 

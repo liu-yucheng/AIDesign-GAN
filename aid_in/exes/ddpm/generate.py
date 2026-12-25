@@ -1,6 +1,6 @@
-""" "aid-in dit export" command executable.
+""" "aid-in ddpm generate" command executable.
 
-Child command of "aid-in dit".
+Child command of "aid-in ddpm".
 Can be launched directly.
 """
 
@@ -14,19 +14,19 @@ import sys
 import traceback
 import typing
 
-from aid_in.exes.dit.exes import common
-from aid_in.libs.dit import coords, defaults, statuses, utils
+from aid_in.exes.ddpm import common
+from aid_in.libs.ddpm import coords, defaults, statuses, utils
 
 argument_list = None
 """Consumable copy of the command arguments."""
 
-brief_usage = "aid-in dit export <path-to-export>"
+brief_usage = "aid-in ddpm generate"
 """Brief usage."""
 
 usage = rf"""
 
 Usage: {brief_usage}
-Help: aid-in dit help
+Help: aid-in ddpm help
 
 """.strip()
 """Usage."""
@@ -38,9 +38,8 @@ info = rf"""
 
 "{brief_usage}":
 {{}}
-Exporting to: {{}}
 -
-Please confirm the above exportation session setup
+Please confirm the above generation session setup
 Do you want to continue? [ Y (Yes) | n (no) ]: < default: Yes, timeout: {timeout} seconds >
 
 """.strip()
@@ -48,7 +47,7 @@ Do you want to continue? [ Y (Yes) | n (no) ]: < default: Yes, timeout: {timeout
 
 will_start_session_info = r"""
 
-Will start an exportation session
+Will start a generation session
 ---- The following will be logged to: {} ----
 
 """.strip()
@@ -57,50 +56,31 @@ Will start an exportation session
 completed_session_info = r"""
 
 ---- The above has been logged to: {} ----
-Completed the exportation session
-You can check the export at: {}
+Completed the generation session
 
 """.strip()
 """Information displayed when the session completes."""
 
 aborted_session_info = r"""
 
-Aborted the exportation session
+Aborted the generation session
 
 """.strip()
 """Information displayed when the user aborts the session."""
 
-too_few_arguments_info = rf"""
-
-"{brief_usage}" gets too few arguments
-Expects 1 arguments; Gets {{}} arguments
-{usage}
-
-""".strip()
-"""Information displayed when receiving too few arguments."""
-
 too_many_arguments_info = rf"""
 
 "{brief_usage}" gets too many arguments
-Expects 1 arguments; Gets {{}} arguments
+Expects 0 arguments; Gets {{}} arguments
 {usage}
 
 """.strip()
 """Information displayed when receiving too many arguments."""
 
-export_path_exists_info = rf"""
-
-"{brief_usage}" finds that export path already exists
-Please check the export at: {{}}
-{usage}
-
-""".strip()
-"""Information displayed when the export path already exists."""
-
 none_model_info = rf"""
 
 "{brief_usage}" finds that the "model_path" selection is None
-Please select a model with the "aid-in dit model ..." command
+Please select a model with the "aid-in ddpm model ..." command
 {usage}
 
 """.strip()
@@ -109,17 +89,15 @@ Please select a model with the "aid-in dit model ..." command
 stopped_session_info = r"""
 
 ---- The above has been logged to: {} ----
-Stopped the exportation session
-Please check the export at: {}
+Stopped the generation session
 
 """.strip()
 """Information displayed when the session stops from an exception."""
 
 session_header_info = r"""
 
-AIDesign-In-Modeling DiT exportation session
+AIDesign-In-Modeling DDPM generation session
 Model path: {}
-Export path: {}
 -
 
 """.strip()
@@ -129,7 +107,7 @@ session_stop_trailer_info = r"""
 
 -
 Execution stopped after: {} (days, hours: minutes: seconds)
-End of AIDesign-In-Modeling DiT exportation session (stopped from an exception)
+End of AIDesign-In-Modeling DDPM generation session (stopped from an exception)
 
 """.strip()
 """Session trailer information after execution stops."""
@@ -138,23 +116,23 @@ session_completion_trailer_info = r"""
 
 -
 Execution time: {} (days, hours: minutes: seconds)
-End of AIDesign-In-Modeling DiT exportation session
+End of AIDesign-In-Modeling DDPM generation session
 
 """.strip()
 """Session trailer information after execution completes."""
 
 
-def _start_session(model_path: str, export_path: str, log_location: str) -> None:
-    """Start the exportation session."""
+def _start_session(model_path: str, log_location: str) -> None:
+    """Start the generation session."""
     start_time = datetime.datetime.now()
     log_file: typing.IO = open(log_location, "a+", encoding="utf-8")
     all_logs = [sys.stdout, log_file]
     error_logs = [sys.stderr, log_file]
-    utils.log_line(all_logs, session_header_info.format(model_path, export_path))
+    utils.log_line(all_logs, session_header_info.format(model_path))
 
     try:
         debug_level = 1
-        coordinator = coords.ExportCoord(model_path, export_path, all_logs, debug_level)
+        coordinator = coords.GenCoord(model_path, all_logs, debug_level)
         coordinator.prepare()
         coordinator.start()
     except BaseException:
@@ -175,39 +153,24 @@ def run() -> None:
     """Run the executable as a command."""
     argument_count = len(argument_list)
 
-    if argument_count < 1:
-        print(too_few_arguments_info.format(argument_count), file=sys.stderr)
-        sys.exit(1)
-    if argument_count > 1:
+    if argument_count != 0:
         print(too_many_arguments_info.format(argument_count), file=sys.stderr)
         sys.exit(1)
 
-    path_to_export = pathlib.Path(str(argument_list.pop(0)))
-    if not path_to_export.is_absolute():
-        path_to_export = pathlib.Path(".") / path_to_export
-    resolved_export_path = path_to_export.resolve()
-
-    if resolved_export_path.exists():
-        print(export_path_exists_info.format(str(resolved_export_path)), file=sys.stderr)
-        sys.exit(1)
-
-    resolved_export_path.mkdir(parents=True, exist_ok=True)
-    export_path = str(resolved_export_path)
-
     common.ensure_app_data()
-    export_status = statuses.DiffusionExportStatus.load_from_path(defaults.app_data_path)
-    export_status = statuses.DiffusionExportStatus.verify(export_status)
-    model_path = export_status["model_path"]
+    generate_status = statuses.DiffusionGenerateStatus.load_from_path(defaults.app_data_path)
+    generate_status = statuses.DiffusionGenerateStatus.verify(generate_status)
+    model_path = generate_status["model_path"]
 
     if model_path is None:
         print(none_model_info, file=sys.stderr)
         sys.exit(1)
 
     model_path = str(model_path)
-    export_info = "\n".join(common.format_status_lines(export_status))
+    generate_info = "\n".join(common.format_status_lines(generate_status))
 
     timed_input = utils.TimedInput()
-    print(info.format(export_info, export_path))
+    print(info.format(generate_info))
     answer = timed_input.take(timeout)
     if answer is None:
         answer = "Yes"
@@ -221,12 +184,12 @@ def run() -> None:
         log_location = str(pathlib.Path(model_path) / "log.txt")
         print(will_start_session_info.format(log_location))
         try:
-            _start_session(model_path, export_path, log_location)
+            _start_session(model_path, log_location)
         except BaseException as base_exception:
             exit_code = base_exception.code if isinstance(base_exception, SystemExit) else 1
-            print(stopped_session_info.format(log_location, export_path), file=sys.stderr)
+            print(stopped_session_info.format(log_location), file=sys.stderr)
             sys.exit(exit_code)
-        print(completed_session_info.format(log_location, export_path))
+        print(completed_session_info.format(log_location))
     else:
         print(aborted_session_info)
 

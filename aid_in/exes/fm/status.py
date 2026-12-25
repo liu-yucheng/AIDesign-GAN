@@ -1,6 +1,6 @@
-""" "aid-in ddpm status" command executable.
+""" "aid-in fm status" command executable.
 
-Child command of "aid-in ddpm".
+Child command of "aid-in fm".
 Can be launched directly.
 """
 
@@ -10,19 +10,19 @@ Can be launched directly.
 import copy
 import sys
 
-from aid_in.exes.ddpm.exes import common
-from aid_in.libs.ddpm import defaults, statuses
+from aid_in.exes.fm import common
+from aid_in.libs.fm import defaults, statuses
 
 argument_list = None
 """Consumable copy of the command arguments."""
 
-brief_usage = "aid-in ddpm status"
+brief_usage = "aid-in fm status"
 """Brief usage."""
 
 usage = rf"""
 
 Usage: {brief_usage}
-Help: aid-in ddpm help
+Help: aid-in fm help
 
 """.strip()
 """Usage."""
@@ -30,11 +30,11 @@ Help: aid-in ddpm help
 info = r"""
 
 App data is at: {}
-"aid-in ddpm train" status:
+"aid-in fm train" status:
 {}
-"aid-in ddpm generate" status:
+"aid-in fm generate" status:
 {}
-"aid-in ddpm export ..." status:
+"aid-in fm export ..." status:
 {}
 
 """.strip()
@@ -56,9 +56,9 @@ def run() -> None:
 
     if argument_count == 0:
         common.ensure_app_data()
-        train_status = statuses.DiffusionTrainStatus.load_from_path(defaults.app_data_path)
-        generate_status = statuses.DiffusionGenerateStatus.load_from_path(defaults.app_data_path)
-        export_status = statuses.DiffusionExportStatus.load_from_path(defaults.app_data_path)
+        train_status = statuses.FlowMatchingTrainStatus.load_from_path(defaults.app_data_path)
+        generate_status = statuses.FlowMatchingGenerateStatus.load_from_path(defaults.app_data_path)
+        export_status = statuses.FlowMatchingExportStatus.load_from_path(defaults.app_data_path)
 
         train_info = "\n".join(common.format_status_lines(train_status))
         generate_info = "\n".join(common.format_status_lines(generate_status))

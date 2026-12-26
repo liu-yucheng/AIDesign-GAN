@@ -6,8 +6,9 @@
         "label_channel_count": 2,
         "feature_map_count": 64,
         "struct_name": "discriminator_struct.py",
-        "state_name": "model_saves/discriminator_state.pt",
-        "optim_name": "model_saves/discriminator_optim.pt",
+        "state_name": "model_saves/discriminator_state_curr.pt.zip",
+        "optim_name": "model_saves/discriminator_optim_curr.pt.zip",
+        "coords_name": "model_saves/discriminator_coords_curr.pt.zip",
         "adam_optimizer": {
             "learning_rate": 0.0002,
             "beta1": 0.5,
@@ -70,8 +71,9 @@
         "image_channel_count": 3,
         "feature_map_count": 64,
         "struct_name": "generator_struct.py",
-        "state_name": "model_saves/generator_state.pt",
-        "optim_name": "model_saves/generator_optim.pt",
+        "state_name": "model_saves/generator_state_curr.pt.zip",
+        "optim_name": "model_saves/generator_optim_curr.pt.zip",
+        "coords_name": "model_saves/generator_coords_curr.pt.zip",
         "adam_optimizer": {
             "learning_rate": 0.0002,
             "beta1": 0.5,

@@ -109,8 +109,9 @@ Modelers configuration.
   - `noise_location`. Log-logistic location. Type `float`.
   - `noise_scale`. Log-logistic scale. Type `float`. Range `(0, )`.
   - `struct_name`. Structure fragment name. Type `str`.
-  - `state_name`. Model state file name. Type `str`.
-  - `optim_name`. Legacy optimizer state file name. Type `str`.
+  - `state_name`. Current epoch model state file path relative to the model folder. Type `str`.
+  - `optim_name`. Current epoch optimizer state file path relative to the model folder. Type `str`.
+  - `coords_name`. Current epoch coordinator state file path relative to the model folder. Type `str`.
   - `adamw_optimizer`. AdamW optimizer configuration. Type `dict`.
     - `learning_rate`. Learning rate. Type `float`. Range `[0, )`.
     - `beta1`. First beta value. Type `float`. Range `[0, 1]`.

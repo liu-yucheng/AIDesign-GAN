@@ -326,6 +326,7 @@ class ModelersConfig(Config):
         cls._verify_str(from_dict, "struct_name")
         cls._verify_str(from_dict, "state_name")
         cls._verify_str(from_dict, "optim_name")
+        cls._verify_str(from_dict, "coords_name")
 
         optim = from_dict["adam_optimizer"]
         cls._verify_float_ge_0(optim, "learning_rate")

@@ -25,8 +25,9 @@ _EPOCH_SLOT_NAMES = _helpers.EPOCH_SLOT_NAMES
 
 def test_checkpoint_files_compress_and_rotate_three_epochs(tmp_path: pathlib.Path) -> None:
     """Tests that state, optimizer, and coordinator files compress and rotate for three epochs."""
-    state_base = str(tmp_path / "model_saves" / "discriminator_state.pt")
-    optimizer_base = str(tmp_path / "model_saves" / "discriminator_optim.pt")
+    state_base = str(tmp_path / "model_saves" / "discriminator_state_curr.pt.zip")
+    optimizer_base = str(tmp_path / "model_saves" / "discriminator_optim_curr.pt.zip")
+    coords_base = str(tmp_path / "model_saves" / "discriminator_coords_curr.pt.zip")
     cpu_device = torch.device("cpu")
     model = nn.Linear(4, 2)
     optimizer = torch.optim.Adam(model.parameters(), lr=0.01)
@@ -40,17 +41,17 @@ def test_checkpoint_files_compress_and_rotate_three_epochs(tmp_path: pathlib.Pat
             "losses": {"train": {"d": [float(epoch_number)], "g": [float(epoch_number)]}},
             "loops": {"iter_count": 1, "epoch_count": 1},
         }
-        slot_locations = _find_checkpoint_locations(state_base, optimizer_base)
+        slot_locations = _find_checkpoint_locations(state_base, optimizer_base, coords_base)
         state_current, optimizer_current, coords_current = slot_locations["curr"]
 
         if epoch_number >= 2:
-            _rotate_checkpoint_files(state_base, optimizer_base)
+            _rotate_checkpoint_files(state_base, optimizer_base, coords_base)
 
         _save_model_state(model, state_current, cpu_device, cpu_device)
         _save_optimizer_state(optimizer, optimizer_current)
         _save_coords_state(training_state, epoch_number, coords_current)
 
-    slot_locations = _find_checkpoint_locations(state_base, optimizer_base)
+    slot_locations = _find_checkpoint_locations(state_base, optimizer_base, coords_base)
 
     for slot_name, epoch_number in [("curr", 4), ("prev_1", 3), ("prev_2", 2)]:
         state_location, optimizer_location, coords_location = slot_locations[slot_name]
@@ -81,7 +82,7 @@ def test_checkpoint_files_compress_and_rotate_three_epochs(tmp_path: pathlib.Pat
 
     assert len(loaded_optimizer.state_dict()["state"]) > 0
 
-    _clear_checkpoint_files(state_base, optimizer_base)
+    _clear_checkpoint_files(state_base, optimizer_base, coords_base)
 
     for slot_name in _EPOCH_SLOT_NAMES:
         for location in slot_locations[slot_name]:

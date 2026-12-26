@@ -1,6 +1,6 @@
 [project]
 name = "aid-in"
-version = "3.4.1"
+version = "3.4.2"
 description = "AIDesign in-modeling application."
 readme = "README.md"
 requires-python = ">=3.12"

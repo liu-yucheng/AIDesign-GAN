@@ -139,8 +139,10 @@ class DenoiserModeler(modeler.Modeler):
         if self._ema_model is None:
             return
 
-        state_location, optimizer_location = _helpers.find_save_locations(self.model_path, self.config)
-        slot_locations = _helpers.find_checkpoint_locations(state_location, optimizer_location)
+        state_location, optimizer_location, coords_location = _helpers.find_save_locations(
+            self.model_path, self.config
+        )
+        slot_locations = _helpers.find_checkpoint_locations(state_location, optimizer_location, coords_location)
         state_current, _, _ = slot_locations["curr"]
         loaded = None
 
@@ -167,8 +169,10 @@ class DenoiserModeler(modeler.Modeler):
             epoch_number (typing.Union[int, None]): Epoch number of the checkpoint.
             reset_history (bool): Whether to remove previous epoch checkpoints first.
         """
-        state_location, optimizer_location = _helpers.find_save_locations(self.model_path, self.config)
-        slot_locations = _helpers.find_checkpoint_locations(state_location, optimizer_location)
+        state_location, optimizer_location, coords_location = _helpers.find_save_locations(
+            self.model_path, self.config
+        )
+        slot_locations = _helpers.find_checkpoint_locations(state_location, optimizer_location, coords_location)
         state_current, optimizer_current, coords_current = slot_locations["curr"]
         same_epoch = self.saved_epoch_number is not None and self.saved_epoch_number == epoch_number
         has_epoch_history = self.saved_epoch_number is None or self.saved_epoch_number >= 1
@@ -182,9 +186,9 @@ class DenoiserModeler(modeler.Modeler):
         )
 
         if reset_history:
-            _helpers.clear_checkpoint_files(state_location, optimizer_location)
+            _helpers.clear_checkpoint_files(state_location, optimizer_location, coords_location)
         elif should_rotate:
-            _helpers.rotate_checkpoint_files(state_location, optimizer_location)
+            _helpers.rotate_checkpoint_files(state_location, optimizer_location, coords_location)
 
         model_state = self._state_dict_on_cpu(self.model)
         if self._ema_model is not None:

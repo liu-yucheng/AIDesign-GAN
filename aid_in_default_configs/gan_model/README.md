@@ -162,8 +162,9 @@ Configuration item descriptions are listed below.
     `feature_map_size`. Precedence `feature_map_count` > `feature_map_size`.
 - `discriminator` or `generator`. Discriminator and generator modelers common configurations. Type `dict`.
   - `struct_name`. Structure name. Type `str`.
-  - `state_name`. Model state name. Type `str`.
-  - `optim_name`. Legacy optimizer state name. Type `str`.
+  - `state_name`. Current epoch model state file path relative to the model folder. Type `str`.
+  - `optim_name`. Current epoch optimizer state file path relative to the model folder. Type `str`.
+  - `coords_name`. Current epoch coordinator state file path relative to the model folder. Type `str`.
   - `adam_optimizer`. Adam optimizer configuration. Type `dict`.
     - `learning_rate`. Type `float`. Range [0, ).
     - `beta1`. Momentum beta-1. Type `float`. Range [0, 1].

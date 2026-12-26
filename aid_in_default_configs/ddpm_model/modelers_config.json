@@ -16,8 +16,9 @@
         ],
         "time_embedding_feature_count": 256,
         "struct_name": "denoiser_struct.py",
-        "state_name": "model_saves/denoiser_state.pt",
-        "optim_name": "model_saves/denoiser_optim.pt",
+        "state_name": "model_saves/denoiser_state_curr.pt.zip",
+        "optim_name": "model_saves/denoiser_optim_curr.pt.zip",
+        "coords_name": "model_saves/denoiser_coords_curr.pt.zip",
         "adam_optimizer": {
             "learning_rate": 0.0002,
             "beta1": 0.9,

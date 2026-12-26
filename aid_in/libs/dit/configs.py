@@ -6,7 +6,7 @@
 import pathlib
 import typing
 
-from aid_in.libs import offloading
+from aid_in.libs import offloading, pretrained
 from aid_in.libs.dit import accelerations, defaults, pack_info, utils
 
 
@@ -346,6 +346,7 @@ class ModelersConfig(Config):
         cls._verify_string(denoiser, "state_name")
         cls._verify_string(denoiser, "optim_name")
         cls._verify_string(denoiser, "coords_name")
+        pretrained.verify_pretrained_config(denoiser)
         result = from_dict
         return result
 

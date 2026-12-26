@@ -5,7 +5,7 @@
 
 from os import path as ospath
 
-from aid_in.libs import offloading
+from aid_in.libs import offloading, pretrained
 from aid_in.libs.gan import accelerations, defaults, pack_info, utils
 
 _clamp_float = utils.clamp_float
@@ -441,11 +441,13 @@ class ModelersConfig(Config):
         # end if
 
         cls._verify_modeler_commons(disc)
+        pretrained.verify_pretrained_config(disc)
 
         gen = from_dict["generator"]
         cls._verify_int_ge_1(gen, "noise_resolution")
         cls._verify_int_ge_1(gen, "noise_channel_count")
         cls._verify_modeler_commons(gen)
+        pretrained.verify_pretrained_config(gen)
 
         result = from_dict
         return result

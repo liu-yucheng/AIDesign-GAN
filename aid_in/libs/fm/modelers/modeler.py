@@ -9,7 +9,7 @@ import typing
 
 import torch
 
-from aid_in.libs import offloading
+from aid_in.libs import offloading, pretrained
 from aid_in.libs.fm import accelerations
 from aid_in.libs.fm.modelers import _helpers
 
@@ -73,6 +73,8 @@ class Modeler:
         """Epoch number of the latest saved checkpoint."""
         self.loaded_training_state: typing.Union[dict, None] = None
         """Training loop information loaded from the latest checkpoint."""
+        self.pretrained_report: typing.Union[dict, None] = None
+        """Match report from the latest pre-trained weight reuse."""
         self.offloading_plan: typing.Union[offloading.MemoryPlan, None] = None
         """Training memory and offloading plan."""
 
@@ -96,6 +98,44 @@ class Modeler:
         size, training_size = _helpers.find_model_sizes(self.model)
         self.size = size
         self.training_size = training_size
+
+    def has_pretrained(self) -> bool:
+        """Return whether the modeler configuration selects a pre-trained model.
+
+        Returns:
+            bool: Whether a pre-trained model path is set.
+        """
+        result = pretrained.has_pretrained_model(self.config)
+        return result
+
+    def load_pretrained(self) -> typing.Union[dict, None]:
+        """Load compatible weights from the configured pre-trained model.
+
+        The method uses every source tensor whose name and shape match the target model.
+        Missing source tensors and shape mismatches keep the target initialization.
+
+        Returns:
+            typing.Union[dict, None]: Match report, or None when no pre-trained model is configured.
+
+        Raises:
+            FileNotFoundError: If the pre-trained model or state file does not exist.
+            ValueError: If the weight type is unsupported or no parameter matches.
+        """
+        if not self.has_pretrained():
+            return None
+
+        pretrained_model_path = str(self.config[pretrained.PRETRAINED_MODEL_PATH_KEY])
+        location = pretrained.resolve_pretrained_state_location(self.model_path, pretrained_model_path)
+        weight_type = str(
+            self.config.get(pretrained.PRETRAINED_WEIGHT_TYPE_KEY, pretrained.DEFAULT_PRETRAINED_WEIGHT_TYPE)
+        )
+        model_state, _, source_weight_type = pretrained.load_pretrained_states(location, weight_type)
+        report = pretrained.apply_pretrained_state(self.model, model_state)
+        report["source_model_path"] = pretrained_model_path
+        report["source_state_location"] = location
+        report["source_weight_type"] = source_weight_type
+        self.pretrained_report = report
+        return report
 
     def load(self) -> None:
         """Load the latest model, optimizer, and coordinator checkpoint files."""
@@ -125,6 +165,8 @@ class Modeler:
             self.loaded_training_state = training_state
             self.saved_epoch_number = epoch_number
         else:
+            if self.has_pretrained():
+                self.load_pretrained()
             self.save(epoch_number=0, reset_history=True)
 
     def save(

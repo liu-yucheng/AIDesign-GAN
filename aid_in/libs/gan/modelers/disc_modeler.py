@@ -37,6 +37,11 @@ _Tensor = torch.Tensor
 class DiscModeler(_Modeler):
     """Discriminator modeler."""
 
+    pretrained_source_section_name = "discriminator"
+    """Modelers configuration section name of a source pre-trained model."""
+    pretrained_fallback_state_name = "model_saves/discriminator_state_curr.pt.zip"
+    """Fallback state file name relative to a source pre-trained model folder."""
+
     def __init__(
         self,
         model_path,

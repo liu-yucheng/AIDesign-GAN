@@ -9,6 +9,8 @@
         "state_name": "model_saves/discriminator_state_curr.pt.zip",
         "optim_name": "model_saves/discriminator_optim_curr.pt.zip",
         "coords_name": "model_saves/discriminator_coords_curr.pt.zip",
+        "pretrained_model_path": null,
+        "pretrained_weight_type": "auto",
         "adam_optimizer": {
             "learning_rate": 0.0002,
             "beta1": 0.5,
@@ -74,6 +76,8 @@
         "state_name": "model_saves/generator_state_curr.pt.zip",
         "optim_name": "model_saves/generator_optim_curr.pt.zip",
         "coords_name": "model_saves/generator_coords_curr.pt.zip",
+        "pretrained_model_path": null,
+        "pretrained_weight_type": "auto",
         "adam_optimizer": {
             "learning_rate": 0.0002,
             "beta1": 0.5,

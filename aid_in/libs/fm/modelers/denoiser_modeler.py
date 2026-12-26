@@ -18,6 +18,7 @@ import typing
 import torch
 from torch import Tensor
 
+from aid_in.libs import pretrained
 from aid_in.libs.fm import accelerations, flow_matching, structs
 from aid_in.libs.fm.modelers import _helpers, modeler
 
@@ -114,6 +115,42 @@ class DenoiserModeler(modeler.Modeler):
         else:
             result = self.model
         return result
+
+    def load_pretrained(self) -> typing.Union[dict, None]:
+        """Load compatible raw and exponential moving average weights from the pre-trained model.
+
+        The `auto` weight type pairs raw model weights with exponential moving average weights when both exist.
+        The method also resets the exponential moving average step count.
+
+        Returns:
+            typing.Union[dict, None]: Match report, or None when no pre-trained model is configured.
+
+        Raises:
+            FileNotFoundError: If the pre-trained model or state file does not exist.
+            ValueError: If the weight type is unsupported or no parameter matches.
+        """
+        if not self.has_pretrained():
+            return None
+
+        pretrained_model_path = str(self.config[pretrained.PRETRAINED_MODEL_PATH_KEY])
+        location = pretrained.resolve_pretrained_state_location(self.model_path, pretrained_model_path)
+        weight_type = str(
+            self.config.get(pretrained.PRETRAINED_WEIGHT_TYPE_KEY, pretrained.DEFAULT_PRETRAINED_WEIGHT_TYPE)
+        )
+        model_state, ema_state, source_weight_type = pretrained.load_pretrained_states(location, weight_type)
+        report = pretrained.apply_pretrained_state(self.model, model_state)
+
+        if self._ema_model is not None:
+            ema_report = pretrained.apply_pretrained_state(self._ema_model, ema_state)
+            report["ema_matched_tensor_count"] = ema_report["matched_tensor_count"]
+            report["ema_total_target_tensor_count"] = ema_report["total_target_tensor_count"]
+            self._ema_step_count = 0
+
+        report["source_model_path"] = pretrained_model_path
+        report["source_state_location"] = location
+        report["source_weight_type"] = source_weight_type
+        self.pretrained_report = report
+        return report
 
     def _state_dict_on_cpu(self, model: torch.nn.Module) -> dict:
         """Return a CPU state dictionary copy for a model.

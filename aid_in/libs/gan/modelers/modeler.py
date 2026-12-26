@@ -9,7 +9,7 @@ from os import path as ospath
 import torch
 from torch import nn, optim
 
-from aid_in.libs import offloading
+from aid_in.libs import offloading, pretrained
 from aid_in.libs.gan import accelerations
 from aid_in.libs.gan import optims as libs_optims
 from aid_in.libs.gan.modelers import _helpers
@@ -49,6 +49,11 @@ _Union = typing.Union
 
 class Modeler:
     """Modeler base class."""
+
+    pretrained_source_section_name = pretrained.DEFAULT_SOURCE_SECTION_NAME
+    """Modelers configuration section name of a source pre-trained model."""
+    pretrained_fallback_state_name = pretrained.DEFAULT_SOURCE_STATE_NAME
+    """Fallback state file name relative to a source pre-trained model folder."""
 
     def __init__(
         self,
@@ -128,6 +133,8 @@ class Modeler:
         """Epoch number of the latest saved checkpoint."""
         self.loaded_training_state = None
         """Training loop information loaded from the latest checkpoint."""
+        self.pretrained_report: typing.Union[dict, None] = None
+        """Match report from the latest pre-trained weight reuse."""
         self.offloading_plan = None
         """Training memory and offloading plan."""
 
@@ -172,6 +179,49 @@ class Modeler:
         # Setup the self.has_* attributes
         self.has_fairness = "fairness" in self.config
 
+    def has_pretrained(self):
+        """Returns whether the modeler configuration selects a pre-trained model.
+
+        Returns:
+            result: whether a pre-trained model path is set
+        """
+        result = pretrained.has_pretrained_model(self.config)
+        return result
+
+    def load_pretrained(self):
+        """Loads compatible weights from the configured pre-trained model.
+
+        Every source tensor whose name and shape match the target model is copied.
+        Missing source tensors and shape mismatches keep the target initialization.
+
+        Returns:
+            report: match report, or None when no pre-trained model is configured
+
+        Raises:
+            FileNotFoundError: if the pre-trained model or state file does not exist
+            ValueError: if the weight type is unsupported or no parameter matches
+        """
+        if not self.has_pretrained():
+            return None
+
+        pretrained_model_path = str(self.config[pretrained.PRETRAINED_MODEL_PATH_KEY])
+        location = pretrained.resolve_pretrained_state_location(
+            self.model_path,
+            pretrained_model_path,
+            self.pretrained_source_section_name,
+            self.pretrained_fallback_state_name,
+        )
+        weight_type = str(
+            self.config.get(pretrained.PRETRAINED_WEIGHT_TYPE_KEY, pretrained.DEFAULT_PRETRAINED_WEIGHT_TYPE)
+        )
+        model_state, _, source_weight_type = pretrained.load_pretrained_states(location, weight_type)
+        report = pretrained.apply_pretrained_state(self.model, model_state)
+        report["source_model_path"] = pretrained_model_path
+        report["source_state_location"] = location
+        report["source_weight_type"] = source_weight_type
+        self.pretrained_report = report
+        return report
+
     def load(self):
         """Loads the latest model, optimizer, and coordinator checkpoint files."""
         locs = _find_save_locs(self.model_path, self.config)
@@ -201,6 +251,10 @@ class Modeler:
             self.loaded_training_state = training_state
             self.saved_epoch_number = epoch_number
         else:
+            if self.has_pretrained():
+                self.load_pretrained()
+            # end if
+
             self.save(epoch_number=0, reset_history=True)
         # end if
 

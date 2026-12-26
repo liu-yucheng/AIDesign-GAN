@@ -51,6 +51,8 @@ class Context:
         """Aggressive acceleration switch."""
         self.offloading_plan = None
         """Training memory and offloading plan."""
+        self.training_time_estimate = None
+        """Estimated training time from the pre-training probe."""
         torch.set_default_dtype(torch.float32)
 
     def find_model_path(self, model_path_argument: typing.Union[str, None]) -> str:

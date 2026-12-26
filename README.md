@@ -140,6 +140,8 @@ Every residual convolution uses reflection padding by default.
 - Automatic training memory planning for GPU-resident training, GPU activation checkpointing and gradient accumulation,
   CPU activation offloading, and SSD activation offloading.
 - A `switch-offload-mode.bash` helper for switching the default training offload mode.
+- A pre-training forecast with the selected offloading mode, peak GPU, CPU, and SSD estimates, and estimated
+  training time in stdout, the training log, and `Training-Results/training_plan.json`.
 - Lazy optional offloading dependencies, with a standard library fallback for system memory probing.
 
 # Evaluation Results

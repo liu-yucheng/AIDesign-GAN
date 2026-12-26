@@ -123,6 +123,7 @@ class TrainCoord(coord.Coord):
             self.prepare()
 
         current_results = self._results
+        current_results.save_training_forecast()
         current_results.log_line("Started training\n-")
         self._algo.start()
         current_results.log_line("-\nCompleted training")

@@ -162,6 +162,7 @@ class TrainCoord(_Coord):
             self.prep()
 
         r = self._results
+        r.save_training_forecast()
 
         info = str("Started training\n-")
 

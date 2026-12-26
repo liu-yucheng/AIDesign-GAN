@@ -170,13 +170,22 @@ The SSD plan checks the disk space estimate before training.
 An SSD offload plan needs only CPU staging memory and disk space during training.
 Temporary SSD offload files are removed after each forward and backward pass.
 
-The selected plan is written to the training log before the loop starts.
-The log includes the selected storage, reason, estimated peak memory, and budget.
-The log also includes the micro-batch size, gradient accumulation steps, and activation checkpointing switch.
+Before the training loop starts, the program prints a training forecast to stdout and the training log file.
+The forecast reports the offloading mode, selected activation storage, reason, estimated peak GPU memory usage,
+estimated peak CPU offload memory usage, estimated peak SSD offload storage usage, budgets, micro-batch size,
+gradient accumulation steps, activation checkpointing switch, and estimated training time.
+The program also writes the forecast to `Training-Results/training_plan.json`.
+
+The training time estimate runs one synthetic micro-batch or GAN batch with the selected plan.
+It scales the measured time by the accumulation steps and planned optimizer steps.
+It applies a 1.2 overhead factor for validation, checkpoint saving, and logging.
+The probe saves and restores model states and random number generator states.
+The probe does not run an optimizer step.
 
 Run `./switch-offload-mode.bash [auto|gpu|cpu|ssd]` to change the `offload_mode` value in the default and test
 configuration files.
 The built-in CPU and SSD paths use PyTorch and the Python standard library only.
+The built-in offloading paths do not need a system CUDA toolkit because PyTorch uses its bundled CUDA runtime.
 The optional `offload` dependency extra adds `psutil` for CPU memory probing.
 Run `uv sync --extra offload` only when you want that optional package.
 When `psutil` is absent, the code falls back to the Python standard library.

@@ -724,6 +724,24 @@ class TrainContext(_Context):
         self.offloading_plan = plan
         self.mods.d.apply_offloading_plan(plan)
         self.mods.g.apply_offloading_plan(plan)
+        dataset_config = training_config["datasets"]
+        label_config = training_config.get("labels", {})
+        iter_count = int(training_config.get("iter_count", training_config.get("iteration_count", 1)))
+        epoch_count = int(training_config.get("epochs_per_iter", training_config.get("epochs_per_iteration", 1)))
+        self.training_time_estimate = offloading.estimate_training_time(
+            architecture="gan",
+            plan=plan,
+            modelers=[self.mods.d, self.mods.g],
+            batch_size=batch_size,
+            image_channel_count=int(dataset_config["image_channel_count"]),
+            image_resolution=int(dataset_config["image_resolution"]),
+            training_batch_count=int(self.data.train.batch_count or 0),
+            iter_count=iter_count,
+            epoch_count=epoch_count,
+            algorithm_name=str(training_config["algorithm"]),
+            real_label=float(label_config.get("real", 1.0)),
+            fake_label=float(label_config.get("fake", 0.0)),
+        )
 
     def setup_mode(self, dataset_path=None, model_path=None, cconfig=None, mconfig=None):
         """Sets up self.mode with the given args.

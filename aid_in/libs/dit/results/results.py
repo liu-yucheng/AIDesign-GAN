@@ -160,5 +160,24 @@ class Results:
             debug_level (int): Debug level.
         """
         current_context = self.find_context(context_argument)
-        info = offloading.format_memory_plan(current_context.offloading_plan)
+        time_estimate = getattr(current_context, "training_time_estimate", None)
+        info = offloading.format_training_forecast(current_context.offloading_plan, time_estimate)
         self.log_line(info, debug_level)
+
+    def save_training_forecast(
+        self,
+        context_argument: typing.Union[contexts.Context, None] = None,
+    ) -> str:
+        """Save the pre-training memory and time forecast to the training results folder.
+
+        Args:
+            context_argument (typing.Union[contexts.Context, None]): Context argument.
+
+        Returns:
+            str: Saved forecast file path.
+        """
+        current_context = self.find_context(context_argument)
+        location = str(pathlib.Path(self._path) / offloading.TRAINING_FORECAST_FILE_NAME)
+        time_estimate = getattr(current_context, "training_time_estimate", None)
+        result = offloading.save_training_forecast(location, current_context.offloading_plan, time_estimate)
+        return result

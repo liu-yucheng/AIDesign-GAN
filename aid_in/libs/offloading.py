@@ -15,15 +15,20 @@ The built-in CPU and SSD paths use PyTorch and the Python standard library only.
 
 import contextlib
 import ctypes
+import datetime
 import importlib
+import json
 import math
 import os
 import pathlib
+import random
 import shutil
 import sys
 import tempfile
+import time
 import typing
 
+import numpy
 import torch
 from torch.autograd.graph import saved_tensors_hooks
 
@@ -55,6 +60,10 @@ OFFLOAD_ACTIVATION_FACTORS = {"ddpm": 0.30, "dit": 0.20, "fm": 0.20, "gan": 0.60
 """Estimated remaining GPU activation fraction with activation offloading."""
 ARCHITECTURES = ("gan", "ddpm", "dit", "fm")
 """Supported model architecture names."""
+DEFAULT_TIME_OVERHEAD_FACTOR = 1.2
+"""Default factor for validation, checkpoint, and logging overhead in time estimates."""
+TRAINING_FORECAST_FILE_NAME = "training_plan.json"
+"""Training results file name for the pre-training memory and time forecast."""
 
 
 def _mebibytes(value: float) -> float:
@@ -1023,6 +1032,619 @@ def format_memory_plan(plan: typing.Union[MemoryPlan, None]) -> str:
         ),
     ]
     result = "\n".join(lines)
+    return result
+
+
+class TrainingTimeEstimate:
+    """Estimated training time measured from a short synthetic probe.
+
+    Attributes:
+        estimated_seconds (typing.Union[float, None]): Estimated total training seconds, or None when unavailable.
+        micro_step_seconds (typing.Union[float, None]): Measured micro-batch step seconds, or None.
+        optimizer_step_seconds (typing.Union[float, None]): Estimated seconds per optimizer step, or None.
+        optimizer_step_count (int): Planned number of optimizer steps or GAN training batches.
+        accumulation_steps (int): Gradient accumulation steps used by the estimate.
+        overhead_factor (float): Multiplier for validation, checkpoint, and logging overhead.
+        source (str): Estimate source label.
+        message (str): Estimate status or failure message.
+    """
+
+    def __init__(
+        self,
+        estimated_seconds: typing.Union[float, None] = None,
+        micro_step_seconds: typing.Union[float, None] = None,
+        optimizer_step_seconds: typing.Union[float, None] = None,
+        optimizer_step_count: int = 0,
+        accumulation_steps: int = 1,
+        overhead_factor: float = DEFAULT_TIME_OVERHEAD_FACTOR,
+        source: str = "unavailable",
+        message: str = "",
+    ) -> None:
+        """Initialize the training time estimate.
+
+        Args:
+            estimated_seconds (typing.Union[float, None]): Estimated total training seconds, or None.
+            micro_step_seconds (typing.Union[float, None]): Measured micro-batch step seconds, or None.
+            optimizer_step_seconds (typing.Union[float, None]): Estimated seconds per optimizer step, or None.
+            optimizer_step_count (int): Planned number of optimizer steps or GAN training batches.
+            accumulation_steps (int): Gradient accumulation steps used by the estimate.
+            overhead_factor (float): Multiplier for validation, checkpoint, and logging overhead.
+            source (str): Estimate source label.
+            message (str): Estimate status or failure message.
+        """
+        self.estimated_seconds = None if estimated_seconds is None else max(0.0, float(estimated_seconds))
+        self.micro_step_seconds = None if micro_step_seconds is None else max(0.0, float(micro_step_seconds))
+        self.optimizer_step_seconds = (
+            None if optimizer_step_seconds is None else max(0.0, float(optimizer_step_seconds))
+        )
+        self.optimizer_step_count = max(0, int(optimizer_step_count))
+        self.accumulation_steps = max(1, int(accumulation_steps))
+        self.overhead_factor = max(1.0, float(overhead_factor))
+        self.source = str(source)
+        self.message = str(message)
+
+
+def format_duration(seconds: typing.Union[float, int, None]) -> str:
+    """Format a duration in seconds as a compact human-readable text.
+
+    Args:
+        seconds (typing.Union[float, int, None]): Duration in seconds.
+
+    Returns:
+        str: Human-readable duration text.
+    """
+    if seconds is None:
+        result = "unknown"
+        return result
+
+    value = max(0.0, float(seconds))
+    if value < 60.0:
+        result = f"{value:.2f} s"
+    elif value < 3600.0:
+        minutes = int(value // 60.0)
+        remainder = value - float(minutes * 60)
+        result = f"{minutes} m {remainder:04.1f} s"
+    else:
+        hours = int(value // 3600.0)
+        remainder = value - float(hours * 3600)
+        minutes = int(remainder // 60.0)
+        remainder = remainder - float(minutes * 60)
+        result = f"{hours} h {minutes:02d} m {remainder:04.1f} s"
+    return result
+
+
+def _format_time_estimate(estimate: typing.Union[TrainingTimeEstimate, None]) -> list[str]:
+    """Format training time estimate lines for logs."""
+    if estimate is None:
+        result = ["Estimated training time: not available (no time estimate was made)"]
+        return result
+
+    if estimate.estimated_seconds is None:
+        result = [f"Estimated training time: not available ({estimate.message})"]
+        return result
+
+    step_seconds = estimate.optimizer_step_seconds or 0.0
+    lines = [
+        (
+            f"Estimated training time: {format_duration(estimate.estimated_seconds)} "
+            f"({estimate.estimated_seconds:.2f} s, optimizer steps: {estimate.optimizer_step_count}, "
+            f"per optimizer step: {step_seconds:.4f} s, overhead factor: {estimate.overhead_factor:.2f})"
+        ),
+        f"Training time estimate source: {estimate.source}",
+    ]
+    if estimate.message:
+        lines.append(f"Training time estimate note: {estimate.message}")
+    return lines
+
+
+def format_training_forecast(
+    plan: typing.Union[MemoryPlan, None],
+    time_estimate: typing.Union[TrainingTimeEstimate, None] = None,
+) -> str:
+    """Format the pre-training memory and time forecast as a multi-line log message.
+
+    Args:
+        plan (typing.Union[MemoryPlan, None]): Training memory plan.
+        time_estimate (typing.Union[TrainingTimeEstimate, None]): Training time estimate.
+
+    Returns:
+        str: Multi-line forecast log message.
+    """
+    if plan is None:
+        lines = ["Training forecast (before training):", "Offload plan: not configured"]
+        lines.extend(_format_time_estimate(time_estimate))
+        result = "\n".join(lines)
+        return result
+
+    lines = [
+        "Training forecast (before training):",
+        (
+            f"Offloading mode: {plan.requested_mode}  Selected activation storage: {plan.offload_storage}  "
+            f"Reason: {plan.reason}"
+        ),
+        (
+            f"Estimated peak GPU memory usage: {_format_mebibytes(plan.estimated_gpu_bytes)} "
+            f"(budget {_format_mebibytes(plan.gpu_budget_bytes)}, "
+            f"available {_format_mebibytes(plan.gpu_available_bytes)}, "
+            f"total {_format_mebibytes(plan.gpu_total_bytes)})"
+        ),
+        (
+            f"Estimated peak CPU offload memory usage: {_format_mebibytes(plan.estimated_cpu_bytes)} "
+            f"(budget {_format_mebibytes(plan.cpu_budget_bytes)}, "
+            f"available {_format_mebibytes(plan.cpu_available_bytes)}, "
+            f"total {_format_mebibytes(plan.cpu_total_bytes)})"
+        ),
+        (
+            f"Estimated peak SSD offload storage usage: {_format_mebibytes(plan.estimated_disk_bytes)} "
+            f"(budget {_format_mebibytes(plan.disk_budget_bytes)}, "
+            f"free {_format_mebibytes(plan.disk_free_bytes)}, "
+            f"total {_format_mebibytes(plan.disk_total_bytes)})"
+        ),
+        (
+            f"Batch size: {plan.batch_size}  Micro-batch size: {plan.micro_batch_size}  "
+            f"Gradient accumulation steps: {plan.gradient_accumulation_steps}  "
+            f"Activation checkpointing: {plan.activation_checkpointing}"
+        ),
+    ]
+    lines.extend(_format_time_estimate(time_estimate))
+    result = "\n".join(lines)
+    return result
+
+
+def build_training_forecast_report(
+    plan: typing.Union[MemoryPlan, None],
+    time_estimate: typing.Union[TrainingTimeEstimate, None] = None,
+) -> dict:
+    """Build a JSON-serializable pre-training forecast report.
+
+    Args:
+        plan (typing.Union[MemoryPlan, None]): Training memory plan.
+        time_estimate (typing.Union[TrainingTimeEstimate, None]): Training time estimate.
+
+    Returns:
+        dict: Forecast report dictionary.
+    """
+    report: dict[str, typing.Any] = {
+        "schema_version": 1,
+        "created_at": datetime.datetime.now().isoformat(timespec="seconds"),
+    }
+    if plan is not None:
+        report.update(
+            {
+                "offloading_mode": plan.requested_mode,
+                "offload_storage": plan.offload_storage,
+                "reason": plan.reason,
+                "activation_checkpointing": plan.activation_checkpointing,
+                "batch_size": plan.batch_size,
+                "micro_batch_size": plan.micro_batch_size,
+                "gradient_accumulation_steps": plan.gradient_accumulation_steps,
+                "estimated_peak_gpu_bytes": plan.estimated_gpu_bytes,
+                "estimated_peak_gpu_mib": round(plan.estimated_gpu_bytes / (1024.0 * 1024.0), 3),
+                "gpu_budget_bytes": plan.gpu_budget_bytes,
+                "gpu_available_bytes": plan.gpu_available_bytes,
+                "gpu_total_bytes": plan.gpu_total_bytes,
+                "estimated_peak_cpu_bytes": plan.estimated_cpu_bytes,
+                "estimated_peak_cpu_mib": round(plan.estimated_cpu_bytes / (1024.0 * 1024.0), 3),
+                "cpu_budget_bytes": plan.cpu_budget_bytes,
+                "cpu_available_bytes": plan.cpu_available_bytes,
+                "cpu_total_bytes": plan.cpu_total_bytes,
+                "estimated_peak_ssd_bytes": plan.estimated_disk_bytes,
+                "estimated_peak_ssd_mib": round(plan.estimated_disk_bytes / (1024.0 * 1024.0), 3),
+                "ssd_budget_bytes": plan.disk_budget_bytes,
+                "ssd_free_bytes": plan.disk_free_bytes,
+                "ssd_total_bytes": plan.disk_total_bytes,
+                "safety_ratio": plan.safety_ratio,
+            }
+        )
+    else:
+        report.update(
+            {
+                "offloading_mode": None,
+                "offload_storage": None,
+                "reason": "not_configured",
+                "activation_checkpointing": False,
+                "batch_size": None,
+                "micro_batch_size": None,
+                "gradient_accumulation_steps": None,
+                "estimated_peak_gpu_bytes": None,
+                "estimated_peak_gpu_mib": None,
+                "gpu_budget_bytes": None,
+                "gpu_available_bytes": None,
+                "gpu_total_bytes": None,
+                "estimated_peak_cpu_bytes": None,
+                "estimated_peak_cpu_mib": None,
+                "cpu_budget_bytes": None,
+                "cpu_available_bytes": None,
+                "cpu_total_bytes": None,
+                "estimated_peak_ssd_bytes": None,
+                "estimated_peak_ssd_mib": None,
+                "ssd_budget_bytes": None,
+                "ssd_free_bytes": None,
+                "ssd_total_bytes": None,
+                "safety_ratio": None,
+            }
+        )
+
+    if time_estimate is not None:
+        report.update(
+            {
+                "estimated_training_seconds": time_estimate.estimated_seconds,
+                "estimated_training_time": format_duration(time_estimate.estimated_seconds),
+                "micro_step_seconds": time_estimate.micro_step_seconds,
+                "optimizer_step_seconds": time_estimate.optimizer_step_seconds,
+                "optimizer_step_count": time_estimate.optimizer_step_count,
+                "time_accumulation_steps": time_estimate.accumulation_steps,
+                "time_overhead_factor": time_estimate.overhead_factor,
+                "time_estimate_source": time_estimate.source,
+                "time_estimate_message": time_estimate.message,
+            }
+        )
+    else:
+        report.update(
+            {
+                "estimated_training_seconds": None,
+                "estimated_training_time": "unknown",
+                "micro_step_seconds": None,
+                "optimizer_step_seconds": None,
+                "optimizer_step_count": None,
+                "time_accumulation_steps": None,
+                "time_overhead_factor": None,
+                "time_estimate_source": None,
+                "time_estimate_message": None,
+            }
+        )
+    return report
+
+
+def save_training_forecast(
+    location: typing.Union[str, pathlib.Path],
+    plan: typing.Union[MemoryPlan, None],
+    time_estimate: typing.Union[TrainingTimeEstimate, None] = None,
+) -> str:
+    """Save the pre-training forecast report as a JSON file.
+
+    Args:
+        location (typing.Union[str, pathlib.Path]): Report file location.
+        plan (typing.Union[MemoryPlan, None]): Training memory plan.
+        time_estimate (typing.Union[TrainingTimeEstimate, None]): Training time estimate.
+
+    Returns:
+        str: Saved report path.
+    """
+    path = pathlib.Path(str(location))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    report = build_training_forecast_report(plan, time_estimate)
+    with path.open("w", encoding="utf-8", newline="\n") as stream:
+        json.dump(report, stream, indent=2)
+        stream.write("\n")
+    return str(path)
+
+
+def _snapshot_rng_state() -> dict:
+    """Capture Python, NumPy, and Torch random number generator states."""
+    cuda_state = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else []
+    result = {
+        "python": random.getstate(),
+        "numpy": numpy.random.get_state(),
+        "torch": torch.get_rng_state(),
+        "cuda": cuda_state,
+    }
+    return result
+
+
+def _restore_rng_state(state: dict) -> None:
+    """Restore Python, NumPy, and Torch random number generator states."""
+    random.setstate(state["python"])
+    numpy.random.set_state(state["numpy"])
+    torch.set_rng_state(state["torch"])
+    cuda_state = state.get("cuda", [])
+    if torch.cuda.is_available() and len(cuda_state) > 0:
+        torch.cuda.set_rng_state_all(cuda_state)
+
+
+def _snapshot_model_state(model: torch.nn.Module) -> dict:
+    """Copy a model state dictionary to CPU memory for probe restoration."""
+    result: dict[str, typing.Any] = {}
+    for key, value in model.state_dict().items():
+        if isinstance(value, torch.Tensor):
+            result[key] = value.detach().cpu().clone()
+        else:
+            result[key] = value
+    return result
+
+
+def _restore_model_state(model: torch.nn.Module, state: dict) -> None:
+    """Restore a model state dictionary from CPU copies."""
+    model.load_state_dict(state)
+
+
+def _synchronize_device(device: typing.Union[torch.device, None]) -> None:
+    """Synchronize a CUDA device before or after a timing probe."""
+    if device is not None and device.type == "cuda" and torch.cuda.is_available():
+        torch.cuda.synchronize(device)
+
+
+def _measure_seconds(function: typing.Callable[[], typing.Any], device: typing.Union[torch.device, None]) -> float:
+    """Measure a function call in seconds with CUDA synchronization."""
+    _synchronize_device(device)
+    started = time.perf_counter()
+    function()
+    _synchronize_device(device)
+    result = time.perf_counter() - started
+    return result
+
+
+def _probe_diffusion_time(
+    architecture: str,
+    plan: MemoryPlan,
+    modeler: typing.Any,
+    batch_size: int,
+    image_channel_count: int,
+    image_resolution: int,
+    optimizer_step_count: int,
+) -> tuple[float, float, int, str]:
+    """Probe one micro-batch training step for DDPM, DiT, or FM."""
+    device = getattr(modeler, "device", None)
+    micro_batch_size = min(max(1, int(plan.micro_batch_size)), batch_size)
+    clean_images = torch.randn(
+        micro_batch_size,
+        int(image_channel_count),
+        int(image_resolution),
+        int(image_resolution),
+        device=device,
+    )
+
+    def run_probe() -> None:
+        """Run one micro-batch training call."""
+        modeler.clear_grads()
+        modeler.train(clean_images)
+
+    run_probe()
+    micro_step_seconds = _measure_seconds(run_probe, device)
+    accumulation_steps = max(1, int(plan.gradient_accumulation_steps))
+    optimizer_step_seconds = micro_step_seconds * float(accumulation_steps)
+    total_seconds = optimizer_step_seconds * float(optimizer_step_count) * DEFAULT_TIME_OVERHEAD_FACTOR
+    message = "Measured one synthetic micro-batch with the selected plan and scaled by accumulation steps."
+    del architecture
+    return total_seconds, micro_step_seconds, accumulation_steps, message
+
+
+def _probe_gan_time(
+    plan: MemoryPlan,
+    modelers: list[typing.Any],
+    batch_size: int,
+    image_channel_count: int,
+    image_resolution: int,
+    optimizer_step_count: int,
+    algorithm_name: str,
+    real_label: float,
+    fake_label: float,
+) -> tuple[float, float, int, str]:
+    """Probe one synthetic GAN training batch for discriminator and generator time."""
+    discriminator = modelers[0]
+    generator = modelers[1]
+    device = getattr(discriminator, "device", None)
+    micro_batch_size = max(1, min(int(plan.micro_batch_size), batch_size))
+    real_data = torch.randn(
+        micro_batch_size,
+        int(image_channel_count),
+        int(image_resolution),
+        int(image_resolution),
+        device=device,
+    )
+    fake_data = torch.randn_like(real_data)
+    fake_noises = generator.gen_noises(micro_batch_size)
+    algorithm = str(algorithm_name).lower()
+    uses_fair_training = "fair" in algorithm
+
+    if uses_fair_training:
+
+        def run_discriminator() -> None:
+            """Run one fair discriminator training call."""
+            discriminator.clear_grads()
+            discriminator.train_fair(generator.model, real_data, real_label, fake_noises, fake_label)
+
+        def run_generator() -> None:
+            """Run one fair generator training call."""
+            generator.clear_grads()
+            generator.train_fair(discriminator.model, real_data, fake_label, fake_noises, real_label)
+
+        run_discriminator()
+        discriminator.clear_grads()
+        run_generator()
+        generator.clear_grads()
+        discriminator_seconds = _measure_seconds(run_discriminator, device)
+        discriminator.clear_grads()
+        generator_seconds = _measure_seconds(run_generator, device)
+        batch_seconds = discriminator_seconds + generator_seconds
+    else:
+
+        def run_discriminator_real() -> None:
+            """Run one real discriminator training call."""
+            discriminator.clear_grads()
+            discriminator.train(real_data, real_label)
+
+        def run_discriminator_fake() -> None:
+            """Run one fake discriminator training call."""
+            discriminator.clear_grads()
+            discriminator.train(fake_data, fake_label)
+
+        def run_generator_test() -> None:
+            """Run one generator inference call used to build fake discriminator data."""
+            generator.test(fake_noises)
+
+        def run_generator() -> None:
+            """Run one generator training call."""
+            generator.clear_grads()
+            generator.train(discriminator.model, fake_noises, real_label)
+
+        run_discriminator_real()
+        discriminator.clear_grads()
+        run_discriminator_fake()
+        discriminator.clear_grads()
+        run_generator_test()
+        run_generator()
+        generator.clear_grads()
+        discriminator.clear_grads()
+        real_seconds = _measure_seconds(run_discriminator_real, device)
+        discriminator.clear_grads()
+        fake_seconds = _measure_seconds(run_discriminator_fake, device)
+        discriminator.clear_grads()
+        test_seconds = _measure_seconds(run_generator_test, device)
+        generator_seconds = _measure_seconds(run_generator, device)
+        batch_seconds = real_seconds + fake_seconds + test_seconds + generator_seconds
+
+    total_seconds = batch_seconds * float(optimizer_step_count) * DEFAULT_TIME_OVERHEAD_FACTOR
+    message = "Measured one synthetic GAN batch with the selected plan."
+    return total_seconds, batch_seconds, 1, message
+
+
+def estimate_training_time(
+    architecture: typing.Any,
+    plan: typing.Union[MemoryPlan, None],
+    modelers: typing.Union[list[typing.Any], tuple[typing.Any, ...], None],
+    batch_size: int,
+    image_channel_count: int,
+    image_resolution: int,
+    training_batch_count: int,
+    iter_count: int = 1,
+    epoch_count: int = 1,
+    algorithm_name: str = "",
+    real_label: float = 1.0,
+    fake_label: float = 0.0,
+    overhead_factor: float = DEFAULT_TIME_OVERHEAD_FACTOR,
+) -> TrainingTimeEstimate:
+    """Estimate total training time by probing one synthetic step with the selected plan.
+
+    The probe saves and restores model states, BatchNorm buffers, and random number generator states.
+    The probe does not run an optimizer step, so optimizer states remain unchanged.
+
+    Args:
+        architecture (typing.Any): Model architecture name.
+        plan (typing.Union[MemoryPlan, None]): Training memory plan.
+        modelers (typing.Union[list[typing.Any], tuple[typing.Any, ...], None]): Modeler objects.
+        batch_size (int): Configured effective batch size.
+        image_channel_count (int): Input image channel count.
+        image_resolution (int): Input image resolution.
+        training_batch_count (int): Training batches per epoch.
+        iter_count (int): Number of iterations.
+        epoch_count (int): Number of epochs per iteration.
+        algorithm_name (str): GAN algorithm name.
+        real_label (float): GAN real label value.
+        fake_label (float): GAN fake label value.
+        overhead_factor (float): Multiplier for validation, checkpoint, and logging overhead.
+
+    Returns:
+        TrainingTimeEstimate: Estimated training time and probe details.
+    """
+    architecture = verify_architecture(architecture)
+    batch_size = max(1, int(batch_size))
+    training_batch_count = max(0, int(training_batch_count))
+    iter_count = max(0, int(iter_count))
+    epoch_count = max(0, int(epoch_count))
+    optimizer_step_count = training_batch_count * iter_count * epoch_count
+    modeler_list = [modeler for modeler in (modelers or []) if modeler is not None]
+
+    if plan is None or len(modeler_list) == 0:
+        result = TrainingTimeEstimate(
+            optimizer_step_count=optimizer_step_count,
+            overhead_factor=overhead_factor,
+            source="unavailable",
+            message="The memory plan or modeler is missing.",
+        )
+        return result
+
+    if optimizer_step_count == 0:
+        result = TrainingTimeEstimate(
+            estimated_seconds=0.0,
+            micro_step_seconds=0.0,
+            optimizer_step_seconds=0.0,
+            optimizer_step_count=0,
+            accumulation_steps=max(1, int(plan.gradient_accumulation_steps)),
+            overhead_factor=overhead_factor,
+            source="no_steps",
+            message="No training batches are scheduled.",
+        )
+        return result
+
+    if architecture == "gan" and len(modeler_list) < 2:
+        result = TrainingTimeEstimate(
+            optimizer_step_count=optimizer_step_count,
+            overhead_factor=overhead_factor,
+            source="unavailable",
+            message="The GAN time probe needs both modelers.",
+        )
+        return result
+
+    models: list[torch.nn.Module] = []
+    for modeler in modeler_list:
+        model = getattr(modeler, "model", None)
+        if isinstance(model, torch.nn.Module):
+            models.append(model)
+    rng_state = _snapshot_rng_state()
+    model_states = [(model, _snapshot_model_state(model), bool(model.training)) for model in models]
+    saved_overhead = min(max(float(overhead_factor), 1.0), 1000.0)
+
+    try:
+        for model in models:
+            model.train(True)
+        if architecture == "gan":
+            total_seconds, step_seconds, accumulation_steps, message = _probe_gan_time(
+                plan=plan,
+                modelers=modeler_list,
+                batch_size=batch_size,
+                image_channel_count=int(image_channel_count),
+                image_resolution=int(image_resolution),
+                optimizer_step_count=optimizer_step_count,
+                algorithm_name=algorithm_name,
+                real_label=float(real_label),
+                fake_label=float(fake_label),
+            )
+        else:
+            total_seconds, step_seconds, accumulation_steps, message = _probe_diffusion_time(
+                architecture=architecture,
+                plan=plan,
+                modeler=modeler_list[0],
+                batch_size=batch_size,
+                image_channel_count=int(image_channel_count),
+                image_resolution=int(image_resolution),
+                optimizer_step_count=optimizer_step_count,
+            )
+        total_seconds = total_seconds * saved_overhead / DEFAULT_TIME_OVERHEAD_FACTOR
+        result = TrainingTimeEstimate(
+            estimated_seconds=total_seconds,
+            micro_step_seconds=step_seconds,
+            optimizer_step_seconds=step_seconds * float(accumulation_steps),
+            optimizer_step_count=optimizer_step_count,
+            accumulation_steps=accumulation_steps,
+            overhead_factor=saved_overhead,
+            source="micro_batch_probe",
+            message=message,
+        )
+    except Exception as error:
+        result = TrainingTimeEstimate(
+            optimizer_step_count=optimizer_step_count,
+            overhead_factor=saved_overhead,
+            source="unavailable",
+            message=f"Probe failed: {type(error).__name__}: {error}",
+        )
+    finally:
+        for model in models:
+            model.zero_grad(set_to_none=True)
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        for model, state, training in model_states:
+            model.load_state_dict(state)
+            model.train(training)
+        for modeler in modeler_list:
+            clear_grads = getattr(modeler, "clear_grads", None)
+            if callable(clear_grads):
+                try:
+                    clear_grads()
+                except Exception:
+                    pass
+        _restore_rng_state(rng_state)
+
     return result
 
 

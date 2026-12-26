@@ -3,6 +3,7 @@
 # Copyright 2022-2026 Yucheng Liu. Under the AGPL 3.0 License.
 # AGPL 3.0 License: https://www.gnu.org/licenses/agpl-3.0.txt .
 
+import json
 import pathlib
 
 import pytest
@@ -203,6 +204,123 @@ def test_cpu_device_plan_does_not_offload() -> None:
 def test_optional_dependency_lookup_is_safe_when_missing() -> None:
     """Tests that an absent optional dependency returns None instead of failing."""
     assert offloading.find_optional_dependency("aid_in_missing_optional_dependency") is None
+
+
+def test_training_forecast_format_and_report(tmp_path: pathlib.Path) -> None:
+    """Tests that the pre-training forecast includes memory, mode, time, and JSON report data."""
+    plan = offloading.MemoryPlan(
+        architecture="ddpm",
+        requested_mode="auto",
+        device_type="cuda",
+        offload_storage="cpu",
+        activation_checkpointing=True,
+        micro_batch_size=8,
+        gradient_accumulation_steps=4,
+        batch_size=32,
+        estimated_gpu_bytes=800 * MIB,
+        estimated_cpu_bytes=512 * MIB,
+        estimated_disk_bytes=0,
+        gpu_budget_bytes=1000 * MIB,
+        cpu_budget_bytes=1024 * MIB,
+        disk_budget_bytes=2048 * MIB,
+        gpu_total_bytes=2048 * MIB,
+        gpu_available_bytes=1200 * MIB,
+        cpu_total_bytes=8192 * MIB,
+        cpu_available_bytes=2048 * MIB,
+        disk_total_bytes=8192 * MIB,
+        disk_free_bytes=4096 * MIB,
+        reason="cpu_activation_offload_activation_checkpointing_gradient_accumulation",
+    )
+    time_estimate = offloading.TrainingTimeEstimate(
+        estimated_seconds=125.5,
+        micro_step_seconds=0.2,
+        optimizer_step_seconds=0.8,
+        optimizer_step_count=100,
+        accumulation_steps=4,
+        source="micro_batch_probe",
+        message="test",
+    )
+    text = offloading.format_training_forecast(plan, time_estimate)
+    assert "Offloading mode: auto" in text
+    assert "Selected activation storage: cpu" in text
+    assert "Estimated peak GPU memory usage:" in text
+    assert "Estimated peak CPU offload memory usage:" in text
+    assert "Estimated peak SSD offload storage usage:" in text
+    assert "Estimated training time: 2 m 05.5 s" in text
+    assert offloading.format_duration(3661.25) == "1 h 01 m 01.2 s"
+
+    location = tmp_path / "training_plan.json"
+    saved = offloading.save_training_forecast(location, plan, time_estimate)
+    assert saved == str(location)
+    report = json.loads(location.read_text(encoding="utf-8"))
+    assert report["offloading_mode"] == "auto"
+    assert report["offload_storage"] == "cpu"
+    assert report["estimated_peak_gpu_bytes"] == 800 * MIB
+    assert report["estimated_peak_cpu_bytes"] == 512 * MIB
+    assert report["estimated_training_seconds"] == pytest.approx(125.5)
+    assert report["estimated_training_time"] == "2 m 05.5 s"
+
+
+def test_training_time_estimate_unavailable_without_modelers() -> None:
+    """Tests that a missing modeler gives an explicit unavailable estimate."""
+    estimate = offloading.estimate_training_time(
+        architecture="ddpm",
+        plan=None,
+        modelers=[],
+        batch_size=32,
+        image_channel_count=3,
+        image_resolution=16,
+        training_batch_count=2,
+    )
+    assert estimate.estimated_seconds is None
+    assert estimate.source == "unavailable"
+    assert "not available" in offloading.format_training_forecast(None, estimate)
+
+
+def test_training_time_probe_restores_model_and_rng() -> None:
+    """Tests that the timing probe estimates time and restores model and RNG state."""
+    from aid_in.libs.ddpm import defaults, modelers
+
+    model_path = pathlib.Path(defaults.default_test_data_path) / "test_model"
+    modelers_config = ddpm_configs.ModelersConfig.verify(ddpm_configs.ModelersConfig.load_from_path(model_path))
+    denoiser_config = modelers_config["denoiser"]
+    modeler = modelers.DenoiserModeler(
+        model_path,
+        denoiser_config,
+        torch.device("cpu"),
+        0,
+        train=True,
+    )
+    plan = offloading.build_training_memory_plan(
+        architecture="ddpm",
+        batch_size=32,
+        device=torch.device("cpu"),
+        configurations=denoiser_config,
+        models=[modeler.model],
+        mode="auto",
+    )
+    modeler.apply_offloading_plan(plan)
+    state_before = {key: value.detach().clone() for key, value in modeler.model.state_dict().items()}
+    torch_state_before = torch.get_rng_state().clone()
+    estimate = offloading.estimate_training_time(
+        architecture="ddpm",
+        plan=plan,
+        modelers=[modeler],
+        batch_size=32,
+        image_channel_count=3,
+        image_resolution=16,
+        training_batch_count=2,
+        iter_count=1,
+        epoch_count=1,
+    )
+    assert estimate.source == "micro_batch_probe"
+    assert estimate.estimated_seconds is not None
+    assert estimate.estimated_seconds > 0
+    assert estimate.optimizer_step_count == 2
+    assert torch.equal(torch.get_rng_state(), torch_state_before)
+    assert len(modeler.optim.state) == 0
+    for key, value_before in state_before.items():
+        assert torch.equal(modeler.model.state_dict()[key], value_before)
 
 
 @pytest.mark.parametrize("storage", ["cpu", "ssd"])

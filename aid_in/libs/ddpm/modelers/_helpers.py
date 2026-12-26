@@ -288,21 +288,23 @@ def find_params_init_func(config: typing.Union[dict, None] = None) -> typing.Cal
     return result_func
 
 
-def find_save_locations(model_path: typing.Union[str, pathlib.Path], config: dict) -> tuple[str, str]:
-    """Find the model state and optimizer state locations.
+def find_save_locations(model_path: typing.Union[str, pathlib.Path], config: dict) -> tuple[str, str, str]:
+    """Find the model state, optimizer state, and coordinator state locations.
 
     Args:
         model_path (typing.Union[str, pathlib.Path]): Model folder path.
         config (dict): Denoiser configuration.
 
     Returns:
-        tuple[str, str]: State location and optimizer location.
+        tuple[str, str, str]: State location, optimizer location, and coordinator location.
     """
     state_name = os.path.relpath(str(config["state_name"]))
     optimizer_name = os.path.relpath(str(config["optim_name"]))
+    coords_name = os.path.relpath(str(config["coords_name"]))
     state_location = str(pathlib.Path(str(model_path)) / state_name)
     optimizer_location = str(pathlib.Path(str(model_path)) / optimizer_name)
-    result = state_location, optimizer_location
+    coords_location = str(pathlib.Path(str(model_path)) / coords_name)
+    result = state_location, optimizer_location, coords_location
     return result
 
 
@@ -363,59 +365,45 @@ def load_torch_file(
 
 
 def find_slot_location(
-    base_location: typing.Union[str, pathlib.Path],
+    current_location: typing.Union[str, pathlib.Path],
     slot_name: str,
 ) -> str:
-    """Find one slot location for a zip-compressed PyTorch file.
+    """Find one epoch slot location from the current slot file location.
 
     Args:
-        base_location (typing.Union[str, pathlib.Path]): Base state file location.
+        current_location (typing.Union[str, pathlib.Path]): Current slot file location.
         slot_name (str): Slot name.
 
     Returns:
         str: Slot file location.
+
+    Raises:
+        ValueError: If the current slot file name does not end with `_curr.pt.zip`.
     """
-    base_path = pathlib.Path(str(base_location))
-    file_name = f"{base_path.stem}_{slot_name}{base_path.suffix}.zip"
-    result = str(base_path.with_name(file_name))
-    return result
+    current_path = pathlib.Path(str(current_location))
+    current_name = current_path.name
+    current_marker = "_curr.pt.zip"
 
+    if not current_name.endswith(current_marker):
+        raise ValueError(f'Current checkpoint file name must end with "{current_marker}": {current_name}')
 
-def find_coords_location(
-    state_location: typing.Union[str, pathlib.Path],
-    slot_name: str,
-) -> str:
-    """Find one coordinator save location for a slot.
-
-    Args:
-        state_location (typing.Union[str, pathlib.Path]): Base state file location.
-        slot_name (str): Slot name.
-
-    Returns:
-        str: Coordinator save file location.
-    """
-    state_path = pathlib.Path(str(state_location))
-    state_stem = state_path.stem
-
-    if state_stem.endswith("_state"):
-        coords_stem = f"{state_stem[: -len('_state')]}_coords"
-    else:
-        coords_stem = f"{state_stem}_coords"
-
-    file_name = f"{coords_stem}_{slot_name}{state_path.suffix}.zip"
-    result = str(state_path.with_name(file_name))
+    prefix = current_name[: -len(current_marker)]
+    file_name = f"{prefix}_{slot_name}.pt.zip"
+    result = str(current_path.with_name(file_name))
     return result
 
 
 def find_checkpoint_locations(
     state_location: typing.Union[str, pathlib.Path],
     optimizer_location: typing.Union[str, pathlib.Path],
+    coords_location: typing.Union[str, pathlib.Path],
 ) -> dict[str, tuple[str, str, str]]:
     """Find the state, optimizer, and coordinator files for each epoch slot.
 
     Args:
-        state_location (typing.Union[str, pathlib.Path]): Base state file location.
-        optimizer_location (typing.Union[str, pathlib.Path]): Base optimizer file location.
+        state_location (typing.Union[str, pathlib.Path]): Current state file location.
+        optimizer_location (typing.Union[str, pathlib.Path]): Current optimizer file location.
+        coords_location (typing.Union[str, pathlib.Path]): Current coordinator file location.
 
     Returns:
         dict[str, tuple[str, str, str]]: Slot locations mapped to state, optimizer, and coordinator files.
@@ -425,7 +413,7 @@ def find_checkpoint_locations(
     for slot_name in EPOCH_SLOT_NAMES:
         state_file = find_slot_location(state_location, slot_name)
         optimizer_file = find_slot_location(optimizer_location, slot_name)
-        coords_file = find_coords_location(state_location, slot_name)
+        coords_file = find_slot_location(coords_location, slot_name)
         result[slot_name] = (state_file, optimizer_file, coords_file)
 
     return result
@@ -434,14 +422,16 @@ def find_checkpoint_locations(
 def clear_checkpoint_files(
     state_location: typing.Union[str, pathlib.Path],
     optimizer_location: typing.Union[str, pathlib.Path],
+    coords_location: typing.Union[str, pathlib.Path],
 ) -> None:
     """Remove all epoch checkpoint files.
 
     Args:
-        state_location (typing.Union[str, pathlib.Path]): Base state file location.
-        optimizer_location (typing.Union[str, pathlib.Path]): Base optimizer file location.
+        state_location (typing.Union[str, pathlib.Path]): Current state file location.
+        optimizer_location (typing.Union[str, pathlib.Path]): Current optimizer file location.
+        coords_location (typing.Union[str, pathlib.Path]): Current coordinator file location.
     """
-    slot_locations = find_checkpoint_locations(state_location, optimizer_location)
+    slot_locations = find_checkpoint_locations(state_location, optimizer_location, coords_location)
 
     for slot_name in EPOCH_SLOT_NAMES:
         for location in slot_locations[slot_name]:
@@ -453,14 +443,16 @@ def clear_checkpoint_files(
 def rotate_checkpoint_files(
     state_location: typing.Union[str, pathlib.Path],
     optimizer_location: typing.Union[str, pathlib.Path],
+    coords_location: typing.Union[str, pathlib.Path],
 ) -> None:
     """Shift all epoch checkpoint files down by one slot.
 
     Args:
-        state_location (typing.Union[str, pathlib.Path]): Base state file location.
-        optimizer_location (typing.Union[str, pathlib.Path]): Base optimizer file location.
+        state_location (typing.Union[str, pathlib.Path]): Current state file location.
+        optimizer_location (typing.Union[str, pathlib.Path]): Current optimizer file location.
+        coords_location (typing.Union[str, pathlib.Path]): Current coordinator file location.
     """
-    slot_locations = find_checkpoint_locations(state_location, optimizer_location)
+    slot_locations = find_checkpoint_locations(state_location, optimizer_location, coords_location)
 
     for group_index in range(3):
         current = pathlib.Path(slot_locations["curr"][group_index])

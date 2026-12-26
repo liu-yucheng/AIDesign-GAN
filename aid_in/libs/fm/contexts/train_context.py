@@ -459,6 +459,8 @@ class TrainContext(context.Context):
         self.mode = mode
 
         if mode == "new":
+            if self.mods.denoiser.has_pretrained():
+                self.mods.denoiser.load_pretrained()
             self.mods.denoiser.save(
                 training_state=self.export_training_state(),
                 epoch_number=0,

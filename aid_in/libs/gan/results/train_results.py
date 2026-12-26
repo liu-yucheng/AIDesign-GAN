@@ -14,6 +14,7 @@ import torch
 from matplotlib import lines, pyplot
 from torchvision import utils as tv_utils
 
+from aid_in.libs import pretrained
 from aid_in.libs.gan import contexts
 from aid_in.libs.gan.results import results
 
@@ -153,6 +154,15 @@ class TrainResults(_Results):
         c: _TrainContext = self.find_context(context)
 
         self.logln(f"Training mode: {c.mode}", debug_level)
+
+        for modeler, label in [(c.mods.d, "Discriminator"), (c.mods.g, "Generator")]:
+            report = getattr(modeler, "pretrained_report", None)
+
+            if report is not None:
+                report_line = pretrained.format_pretrained_report(report)
+                self.logln(f"{label} {report_line}", debug_level)
+            # end if
+        # end for
 
     def log_labels(self, context=None, debug_level=0):
         """Logs the labels info.

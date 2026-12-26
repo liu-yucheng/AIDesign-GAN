@@ -38,6 +38,11 @@ _torch_randn = torch.randn
 class GenModeler(_Modeler):
     """Generator modeler."""
 
+    pretrained_source_section_name = "generator"
+    """Modelers configuration section name of a source pre-trained model."""
+    pretrained_fallback_state_name = "model_saves/generator_state_curr.pt.zip"
+    """Fallback state file name relative to a source pre-trained model folder."""
+
     def __init__(
         self,
         model_path,

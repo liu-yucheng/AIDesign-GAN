@@ -70,6 +70,7 @@ aid_in/
     evaluation.py
     offloading.py
     pack_info.py
+    pretrained.py
     gan/
       __init__.py
     ddpm/
@@ -81,6 +82,7 @@ aid_in/
   tests/
     test_evaluation_metrics.py
     test_offloading.py
+    test_pretrained.py
     test_unified_cli.py
     gan/
     ddpm/
@@ -139,6 +141,13 @@ offload contexts.
 The planner selects GPU-resident training first, GPU-only activation checkpointing and gradient accumulation second,
 CPU activation offloading third, and SSD activation offloading last.
 The module imports optional dependencies only inside the functions that need them.
+
+`aid_in/libs/pretrained.py` implements the shared pre-trained weight reuse helper.
+The helper resolves a pre-trained model folder or state file, selects raw or EMA source weights, and copies every
+source tensor whose name and shape match the target model.
+Missing source keys and shape mismatches keep the target initialization.
+The GAN, DDPM, DiT, and FM modeler base classes apply the helper during fresh training initialization and record a
+match report in the training log.
 
 # GAN Subpackage
 

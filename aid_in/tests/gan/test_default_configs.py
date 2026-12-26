@@ -19,3 +19,16 @@ def test_default_generator_input_shape():
     generator_config = modelers_config["generator"]
     assert generator_config["noise_channel_count"] == 3
     assert generator_config["noise_resolution"] == 8
+
+
+def test_default_checkpoint_file_paths():
+    """Tests that the default configuration points to the current epoch checkpoint files."""
+    modelers_config = _ModelersConfig.load_default()
+    discriminator_config = modelers_config["discriminator"]
+    assert discriminator_config["state_name"] == "model_saves/discriminator_state_curr.pt.zip"
+    assert discriminator_config["optim_name"] == "model_saves/discriminator_optim_curr.pt.zip"
+    assert discriminator_config["coords_name"] == "model_saves/discriminator_coords_curr.pt.zip"
+    generator_config = modelers_config["generator"]
+    assert generator_config["state_name"] == "model_saves/generator_state_curr.pt.zip"
+    assert generator_config["optim_name"] == "model_saves/generator_optim_curr.pt.zip"
+    assert generator_config["coords_name"] == "model_saves/generator_coords_curr.pt.zip"

@@ -146,6 +146,56 @@ reproducibility.
 The `false` value enables deterministic algorithms, disables TF32, and disables the aggressive data loader options.
 Set `manual_seed` to an integer value and record the software versions to reproduce a training result.
 
+# Pre-trained Weight Reuse
+
+GAN, DDPM, DiT, and FM modelers can reuse compatible weights from a trained model folder as the initial weights of a
+new model.
+This helps a larger model, such as a higher-resolution model trained on an upscaled dataset, start from a trained
+model instead of random initialization.
+
+Set the following items in the target model `modelers_config.json` file.
+Set the items under `denoiser` for a DDPM, DiT, or FM model.
+Set the items under `discriminator` and under `generator` for a GAN model.
+
+- `pretrained_model_path` selects a pre-trained model folder or a pre-trained state file.
+  The value is `null` by default, which disables pre-trained weight reuse.
+  A relative path is resolved against the target model folder.
+  When the value is a model folder, the application reads the state file name from the source `modelers_config.json`
+  file.
+- `pretrained_weight_type` selects the source weights from a checkpoint that stores raw and EMA weights.
+  The allowed values are `auto`, `ema`, and `model`.
+  The default value is `auto`.
+  The `auto` value loads raw model weights into the target raw model and EMA weights into the target EMA model when
+  both exist.
+  The `ema` value loads EMA weights into both target models.
+  The `model` value loads raw model weights into both target models.
+  A state file without an `ema_state_dict` entry rejects the `ema` value and accepts the `model` value.
+
+For example, a target DiT model can set `pretrained_model_path` to a trained DiT model folder such as
+`../dit_res-32_y005_20261223-4` and keep `pretrained_weight_type` at `auto`.
+The target model folder must contain its own `coords_config.json` file, its own `modelers_config.json` file, and its
+own structure files with the target structure.
+
+The application applies pre-trained weights before the first training checkpoint is saved.
+This happens in the `new` training mode and in the `resume` training mode when the target model folder has no
+checkpoint.
+When the target model folder already has a checkpoint, `resume` loads the target checkpoint and does not apply
+pre-trained weights again.
+The optimizer state starts fresh for the target model.
+
+The application matches source tensors and target tensors by name and shape.
+Every tensor with the same name and shape is copied into the target model.
+Source tensors with a different shape are skipped and keep the target initialization.
+Target tensors without a matching source tensor are also kept at the target initialization.
+For DiT and FM models, a higher-resolution target has a different patch position embedding shape, so the target keeps
+its own position embedding while reusing the transformer weights.
+For DDPM models, the residual U-Net weights have the same shapes at 32 by 32 and 64 by 64 resolutions.
+For GAN models, the discriminator and generator structures reuse matching convolution and linear weights at 32 by 32
+and 64 by 64 resolutions.
+The training log records the matched parameter count, matched tensor count, skipped shape mismatch count, missing key
+count, unexpected source key count, source state file, and selected weight type.
+The run stops with an error when no target parameter tensor matches the source state.
+
 # Memory Planning and Offloading
 
 The `offload_mode` item in `coords_config.json` controls the training memory plan.

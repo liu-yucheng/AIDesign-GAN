@@ -6,7 +6,7 @@
 import pathlib
 import typing
 
-from aid_in.libs import offloading
+from aid_in.libs import offloading, pretrained
 from aid_in.libs.ddpm import accelerations, defaults, pack_info, utils
 
 
@@ -296,6 +296,7 @@ class ModelersConfig(Config):
         cls._verify_string(from_dict, "struct_name")
         cls._verify_string(from_dict, "state_name")
         cls._verify_string(from_dict, "optim_name")
+        cls._verify_string(from_dict, "coords_name")
 
         adam = from_dict["adam_optimizer"]
         cls._verify_float_at_least_zero(adam, "learning_rate")
@@ -338,6 +339,7 @@ class ModelersConfig(Config):
         from_dict = super().verify(from_dict)
         denoiser = from_dict["denoiser"]
         cls._verify_denoiser_commons(denoiser)
+        pretrained.verify_pretrained_config(denoiser)
         result = from_dict
         return result
 

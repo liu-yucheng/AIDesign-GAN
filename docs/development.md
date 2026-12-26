@@ -44,6 +44,7 @@ The tests are grouped by package area:
 
 - `aid_in/tests/test_unified_cli.py` tests the unified `aid-in` command entry and model group help commands.
 - `aid_in/tests/test_evaluation_metrics.py` tests the shared evaluation metrics helper.
+- `aid_in/tests/test_pretrained.py` tests the shared pre-trained weight reuse helper.
 - `aid_in/tests/gan/` tests the GAN command executables, configuration, acceleration modes, residual layers, and
   training checkpoints.
 - `aid_in/tests/ddpm/` tests the DDPM command executables, configuration, acceleration modes, diffusion, denoiser
@@ -99,7 +100,7 @@ Merge the development updates with `gbu merge-dev-updates`.
 Tag the main branch with `gbu tag-main v<major>.<minor>.<patch>`.
 Push the branches and tags with `gbu push-updates`.
 
-The current version is 3.4.1.
+The current version is 3.5.0.
 
 Run `bash ./switch-offload-mode.bash [auto|gpu|cpu|ssd]` to change the default training offload mode.
 The optional `offload` extra installs `psutil` for CPU memory probing.

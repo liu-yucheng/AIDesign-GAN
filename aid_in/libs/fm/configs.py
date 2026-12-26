@@ -6,7 +6,7 @@
 import pathlib
 import typing
 
-from aid_in.libs import offloading
+from aid_in.libs import offloading, pretrained
 from aid_in.libs.fm import accelerations, defaults, pack_info, utils
 
 
@@ -308,6 +308,8 @@ class ModelersConfig(Config):
             cls._verify_string(from_dict, "state_name")
         if "optim_name" in from_dict:
             cls._verify_string(from_dict, "optim_name")
+        if "coords_name" in from_dict:
+            cls._verify_string(from_dict, "coords_name")
 
         if "adamw_optimizer" in from_dict:
             adamw = from_dict["adamw_optimizer"]
@@ -356,6 +358,8 @@ class ModelersConfig(Config):
             raise KeyError('from_dict has no key "adamw_optimizer"')
         cls._verify_string(denoiser, "state_name")
         cls._verify_string(denoiser, "optim_name")
+        cls._verify_string(denoiser, "coords_name")
+        pretrained.verify_pretrained_config(denoiser)
         result = from_dict
         return result
 

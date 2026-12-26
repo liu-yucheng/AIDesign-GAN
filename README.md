@@ -137,6 +137,8 @@ Every residual convolution uses reflection padding by default.
 - Lossless comparison figures, metric reports, and histogram figures in the model workspace `Evaluation/` folder for
   DDPM, DiT, and FM training.
 - ONNX and TorchScript model export for the default GAN, DDPM, DiT, and FM models.
+- Pre-trained weight reuse for GAN, DDPM, DiT, and FM models with shape-compatible tensor matching,
+  raw or exponential moving average source weights, and reuse summaries in the training log.
 - Automatic training memory planning for GPU-resident training, GPU activation checkpointing and gradient accumulation,
   CPU activation offloading, and SSD activation offloading.
 - A `switch-offload-mode.bash` helper for switching the default training offload mode.

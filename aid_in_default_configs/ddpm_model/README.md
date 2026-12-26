@@ -103,8 +103,9 @@ Modelers configuration.
   - `channel_multipliers`. Channel multipliers for each U-Net resolution level. Type `list[int]`.
   - `time_embedding_feature_count`. Timestep embedding feature count. Type `int`. Range `[1, )`.
   - `struct_name`. Structure fragment name. Type `str`.
-  - `state_name`. Model state file name. Type `str`.
-  - `optim_name`. Legacy optimizer state file name. Type `str`.
+  - `state_name`. Current epoch model state file path relative to the model folder. Type `str`.
+  - `optim_name`. Current epoch optimizer state file path relative to the model folder. Type `str`.
+  - `coords_name`. Current epoch coordinator state file path relative to the model folder. Type `str`.
   - `adam_optimizer`. Adam optimizer configuration. Type `dict`.
     - `learning_rate`. Learning rate. Type `float`. Range `[0, )`.
     - `beta1`. First beta value. Type `float`. Range `[0, 1]`.

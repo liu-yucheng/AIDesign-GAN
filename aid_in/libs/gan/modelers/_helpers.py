@@ -663,20 +663,24 @@ def find_save_locs(model_path, config):
         results: a tuple of the following items
         state_loc, : the state location
         optim_loc, : the optimizer location
+        coords_loc, : the coordinator location
     """
     model_path = str(model_path)
     config: dict = config
 
     state_name = config["state_name"]
     optim_name = config["optim_name"]
+    coords_name = config["coords_name"]
 
     state_name = _relpath(state_name)
     optim_name = _relpath(optim_name)
+    coords_name = _relpath(coords_name)
 
     state_loc = _join(model_path, state_name)
     optim_loc = _join(model_path, optim_name)
+    coords_loc = _join(model_path, coords_name)
 
-    results = state_loc, optim_loc
+    results = state_loc, optim_loc, coords_loc
     return results
 
 
@@ -742,51 +746,38 @@ def load_torch_file(loc, map_location="cpu", weights_only=True):
     return result
 
 
-def find_slot_location(base_loc, slot_name):
-    """Finds one slot location for a zip-compressed PyTorch file.
+def find_slot_location(current_loc, slot_name):
+    """Finds one epoch slot location from the current slot file location.
 
     Args:
-        base_loc: a base state file location
+        current_loc: a current slot file location
         slot_name: a slot name
 
     Returns:
         result: a slot file location
+
+    Raises:
+        ValueError: If the current slot file location does not end with `_curr.pt.zip`.
     """
-    base_loc = str(base_loc)
-    stem, suffix = _splitext(base_loc)
-    result = f"{stem}_{slot_name}{suffix}.zip"
-    return result
+    current_loc = str(current_loc)
+    current_marker = "_curr.pt.zip"
 
-
-def find_coords_location(state_loc, slot_name):
-    """Finds one coordinator save location for a slot.
-
-    Args:
-        state_loc: a base state file location
-        slot_name: a slot name
-
-    Returns:
-        result: a coordinator save file location
-    """
-    state_loc = str(state_loc)
-    stem, suffix = _splitext(state_loc)
-
-    if stem.endswith("_state"):
-        coords_stem = f"{stem[: -len('_state')]}_coords"
-    else:
-        coords_stem = f"{stem}_coords"
+    if not current_loc.endswith(current_marker):
+        raise ValueError(f'Current checkpoint file location must end with "{current_marker}": {current_loc}')
     # end if
 
-    result = f"{coords_stem}_{slot_name}{suffix}.zip"
+    prefix = current_loc[: -len(current_marker)]
+    result = f"{prefix}_{slot_name}.pt.zip"
     return result
 
 
-def find_checkpoint_locations(state_loc, optim_loc):
+def find_checkpoint_locations(state_loc, optim_loc, coords_loc):
     """Finds the state, optimizer, and coordinator files for each epoch slot.
 
     Args:
-        state_loc: a base state file location
-        optim_loc: a base optimizer file location
+        state_loc: a current state file location
+        optim_loc: a current optimizer file location
+        coords_loc: a current coordinator file location
 
     Returns:
         result: slot locations mapped to state, optimizer, and coordinator files
@@ -796,21 +787,22 @@ def find_checkpoint_locations(state_loc, optim_loc):
     for slot_name in EPOCH_SLOT_NAMES:
         state_file = find_slot_location(state_loc, slot_name)
         optimizer_file = find_slot_location(optim_loc, slot_name)
-        coords_file = find_coords_location(state_loc, slot_name)
+        coords_file = find_slot_location(coords_loc, slot_name)
         result[slot_name] = (state_file, optimizer_file, coords_file)
     # end for
 
     return result
 
 
-def clear_checkpoint_files(state_loc, optim_loc):
+def clear_checkpoint_files(state_loc, optim_loc, coords_loc):
     """Removes all epoch checkpoint files.
 
     Args:
-        state_loc: a base state file location
-        optim_loc: a base optimizer file location
+        state_loc: a current state file location
+        optim_loc: a current optimizer file location
+        coords_loc: a current coordinator file location
     """
-    slot_locations = find_checkpoint_locations(state_loc, optim_loc)
+    slot_locations = find_checkpoint_locations(state_loc, optim_loc, coords_loc)
 
     for slot_name in EPOCH_SLOT_NAMES:
         for loc in slot_locations[slot_name]:
@@ -821,14 +813,15 @@ def clear_checkpoint_files(state_loc, optim_loc):
     # end for
 
 
-def rotate_checkpoint_files(state_loc, optim_loc):
+def rotate_checkpoint_files(state_loc, optim_loc, coords_loc):
     """Shifts all epoch checkpoint files down by one slot.
 
     Args:
-        state_loc: a base state file location
-        optim_loc: a base optimizer file location
+        state_loc: a current state file location
+        optim_loc: a current optimizer file location
+        coords_loc: a current coordinator file location
     """
-    slot_locations = find_checkpoint_locations(state_loc, optim_loc)
+    slot_locations = find_checkpoint_locations(state_loc, optim_loc, coords_loc)
 
     for group_index in range(3):
         current = slot_locations["curr"][group_index]

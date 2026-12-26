@@ -20,8 +20,9 @@
         "warmup_epochs": 2,
         "min_learning_rate_ratio": 0.05,
         "struct_name": "denoiser_struct.py",
-        "state_name": "model_saves/denoiser_state.pt",
-        "optim_name": "model_saves/denoiser_optim.pt",
+        "state_name": "model_saves/denoiser_state_curr.pt.zip",
+        "optim_name": "model_saves/denoiser_optim_curr.pt.zip",
+        "coords_name": "model_saves/denoiser_coords_curr.pt.zip",
         "adamw_optimizer": {
             "learning_rate": 0.0001,
             "beta1": 0.9,

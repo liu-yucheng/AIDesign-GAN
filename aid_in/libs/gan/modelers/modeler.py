@@ -175,8 +175,8 @@ class Modeler:
     def load(self):
         """Loads the latest model, optimizer, and coordinator checkpoint files."""
         locs = _find_save_locs(self.model_path, self.config)
-        state_loc, optim_loc = locs
-        slot_locs = _find_checkpoint_locations(state_loc, optim_loc)
+        state_loc, optim_loc, coords_loc = locs
+        slot_locs = _find_checkpoint_locations(state_loc, optim_loc, coords_loc)
         state_current, optim_current, coords_current = slot_locs["curr"]
         self.loaded_training_state = None
 
@@ -213,8 +213,8 @@ class Modeler:
             reset_history: whether to remove previous epoch checkpoints first
         """
         locs = _find_save_locs(self.model_path, self.config)
-        state_loc, optim_loc = locs
-        slot_locs = _find_checkpoint_locations(state_loc, optim_loc)
+        state_loc, optim_loc, coords_loc = locs
+        slot_locs = _find_checkpoint_locations(state_loc, optim_loc, coords_loc)
         state_current, optim_current, coords_current = slot_locs["curr"]
         same_epoch = self.saved_epoch_number is not None and self.saved_epoch_number == epoch_number
         has_epoch_history = self.saved_epoch_number is None or self.saved_epoch_number >= 1
@@ -228,9 +228,9 @@ class Modeler:
         )
 
         if reset_history:
-            _clear_checkpoint_files(state_loc, optim_loc)
+            _clear_checkpoint_files(state_loc, optim_loc, coords_loc)
         elif should_rotate:
-            _rotate_checkpoint_files(state_loc, optim_loc)
+            _rotate_checkpoint_files(state_loc, optim_loc, coords_loc)
         # end if
 
         _save_model_state(self.model, state_current, self.torch_cpu, self.device)

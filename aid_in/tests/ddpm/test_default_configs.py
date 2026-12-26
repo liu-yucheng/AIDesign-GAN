@@ -26,3 +26,12 @@ def test_default_timestep_count():
     modelers_config = configs.ModelersConfig.load_default()
     denoiser_config = modelers_config["denoiser"]
     assert denoiser_config["timestep_count"] == 1000
+
+
+def test_default_checkpoint_file_paths():
+    """Tests that the default configuration points to the current epoch checkpoint files."""
+    modelers_config = configs.ModelersConfig.load_default()
+    denoiser_config = modelers_config["denoiser"]
+    assert denoiser_config["state_name"] == "model_saves/denoiser_state_curr.pt.zip"
+    assert denoiser_config["optim_name"] == "model_saves/denoiser_optim_curr.pt.zip"
+    assert denoiser_config["coords_name"] == "model_saves/denoiser_coords_curr.pt.zip"

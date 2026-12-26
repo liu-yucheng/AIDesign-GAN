@@ -74,6 +74,8 @@ class Context:
         """Aggressive acceleration switch."""
         self.offloading_plan = None
         """Training memory and offloading plan."""
+        self.training_time_estimate = None
+        """Estimated training time from the pre-training probe."""
 
         # Explicitly set torch default dtype to float32.
         _torch_set_default_dtype(_float32)

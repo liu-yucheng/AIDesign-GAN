@@ -197,5 +197,22 @@ class Results:
         """
         c: _Context = self.find_context(context)
 
-        info = offloading.format_memory_plan(c.offloading_plan)
+        time_estimate = getattr(c, "training_time_estimate", None)
+        info = offloading.format_training_forecast(c.offloading_plan, time_estimate)
         self.logln(info, debug_level)
+
+    def save_training_forecast(self, context=None):
+        """Saves the pre-training memory and time forecast to the training results folder.
+
+        Args:
+            context: optional context
+
+        Returns:
+            result: the saved forecast file path
+        """
+        c: _Context = self.find_context(context)
+
+        location = os.path.join(self._path, offloading.TRAINING_FORECAST_FILE_NAME)
+        time_estimate = getattr(c, "training_time_estimate", None)
+        result = offloading.save_training_forecast(location, c.offloading_plan, time_estimate)
+        return result

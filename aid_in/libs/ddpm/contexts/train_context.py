@@ -417,6 +417,20 @@ class TrainContext(context.Context):
         )
         self.offloading_plan = plan
         self.mods.denoiser.apply_offloading_plan(plan)
+        dataset_config = training_config["datasets"]
+        iter_count = int(training_config.get("iter_count", training_config.get("iteration_count", 1)))
+        epoch_count = int(training_config.get("epochs_per_iter", training_config.get("epochs_per_iteration", 1)))
+        self.training_time_estimate = offloading.estimate_training_time(
+            architecture="ddpm",
+            plan=plan,
+            modelers=[self.mods.denoiser],
+            batch_size=batch_size,
+            image_channel_count=int(dataset_config["image_channel_count"]),
+            image_resolution=int(dataset_config["image_resolution"]),
+            training_batch_count=int(self.data.train.batch_count or 0),
+            iter_count=iter_count,
+            epoch_count=epoch_count,
+        )
 
     def setup_mode(
         self,

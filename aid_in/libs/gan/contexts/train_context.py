@@ -769,6 +769,15 @@ class TrainContext(_Context):
 
         if mode == "new":
             training_state = self.export_training_state()
+
+            if self.mods.d.has_pretrained():
+                self.mods.d.load_pretrained()
+            # end if
+
+            if self.mods.g.has_pretrained():
+                self.mods.g.load_pretrained()
+            # end if
+
             self.mods.d.save(
                 training_state=training_state,
                 epoch_number=0,

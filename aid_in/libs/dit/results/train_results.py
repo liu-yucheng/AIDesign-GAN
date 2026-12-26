@@ -14,7 +14,7 @@ import torch
 from matplotlib import lines, pyplot
 from torchvision import utils as torchvision_utils
 
-from aid_in.libs import evaluation
+from aid_in.libs import evaluation, pretrained
 from aid_in.libs.dit import contexts
 from aid_in.libs.dit.results import results
 
@@ -118,6 +118,11 @@ class TrainResults(results.Results):
         """
         current_context: contexts.TrainContext = self.find_context(context_argument)
         self.log_line(f"Training mode: {current_context.mode}", debug_level)
+        denoiser = current_context.mods.denoiser
+
+        if denoiser is not None and denoiser.pretrained_report is not None:
+            report_line = pretrained.format_pretrained_report(denoiser.pretrained_report)
+            self.log_line(report_line, debug_level)
 
     def log_algo(self, algo_name: str, debug_level: int = 0) -> None:
         """Log the training algorithm name.
